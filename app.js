@@ -1,0 +1,1235 @@
+{
+'use strict';
+const { Battle, AB, RAR, SN, waitFor, tot } = window.BD;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const byId = {}; for (const c of CARDS) byId[c.n] = c;
+const HOM = { n: 'H', name: 'Gratzob', rar: 'Hommage', cl: 0, race: 'Le Créateur', ab: "L'ESPRIT DU CRÉATEUR", txt: "À l'origine de BIKER DOGZ, deux motos de caractère et un compagnon fidèle.", moto: 'Indian Scout Bobber · CFMOTO 675SR-R', col: 'Noir & bleu', sign: 'Bull Terrier bringé' };
+const CLANS = { 1: { nm: 'Bull Terrier', moto: 'Indian', c: 'var(--c1)' }, 2: { nm: 'Cane Corso', moto: 'Harley-Davidson', c: 'var(--c2)' }, 3: { nm: 'American Staff', moto: 'Buell', c: 'var(--c3)' }, 4: { nm: 'Dobermann', moto: 'Ducati', c: 'var(--c4)' }, 5: { nm: 'Bouledogue anglais', moto: 'Royal Enfield', c: 'var(--c5)' } };
+const RCOL = { Commune: 'var(--r0)', Rare: 'var(--r1)', 'Épique': 'var(--r2)', 'Ultra Rare': 'var(--r3)', 'Légendaire': 'var(--r4)', Ultime: 'var(--r5)', Hommage: 'var(--r5)' };
+const pad = n => String(n).padStart(3, '0');
+const img = (n, big) => n === 'H' ? `img/${big ? 'c' : 't'}/hom.webp` : `img/${big ? 'c' : 't'}/${pad(n)}.webp`;
+const back = (n, num) => n === 'H' ? `img/b/hom${num || 1}.webp` : n === 0 ? 'img/b/king.webp' : `img/b/clan${byId[n].cl}.webp`;
+const cardOf = n => n === 'H' ? HOM : byId[n];
+
+/* ---------- règles économiques ---------- */
+const H12 = 12 * 3600e3, FREE_MAX = 2;
+const ODDS = [
+  { lbl: 'Cartes 1 à 3', t: { Commune: 60, Rare: 40 } },
+  { lbl: 'Carte 4', t: { Rare: 70, 'Épique': 25, 'Ultra Rare': 5 } },
+  { lbl: 'Carte 5', t: { Rare: 50, 'Épique': 38, 'Ultra Rare': 10, 'Légendaire': 2 } },
+];
+const P_KING = 1 / 20000, P_HOM = 1 / 5000;
+const DUST = { Commune: 5, Rare: 10, 'Épique': 25, 'Ultra Rare': 60, 'Légendaire': 150 };
+const PRICE = { Commune: 25, Rare: 50, 'Épique': 150, 'Ultra Rare': 400, 'Légendaire': 1000 };
+const POOL = {}; for (const c of CARDS) if (c.n) (POOL[c.rar] = POOL[c.rar] || []).push(c.n);
+const rand = a => a[Math.floor(Math.random() * a.length)];
+function pickRar(t) { let r = Math.random() * 100; for (const k in t) { if ((r -= t[k]) < 0) return k; } return Object.keys(t)[0]; }
+function drawPack() {
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    if (i === 4) { const r = Math.random(); if (r < P_KING) { out.push(0); continue; } if (r < P_KING + P_HOM) { out.push('H'); continue; } }
+    out.push(rand(POOL[pickRar(ODDS[i < 3 ? 0 : i === 3 ? 1 : 2].t)]));
+  }
+  return out;
+}
+
+/* ---------- sauvegarde ---------- */
+const KEY = 'bikerdogz.save.v1';
+let st = null, db = null, docRef = null, saveT = 0, dbOk = false;
+const fresh = () => ({ v: 1, created: Date.now(), coll: {}, hom: [], points: 0, free: { stock: 1, t: Date.now() }, bonus: 0, stats: { w: 0, l: 0, d: 0, packs: 0 }, teams: {}, starter: 0 });
+function lsGet() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function lsSet(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+function save() {
+  if (st) st.ts = Date.now();
+  if (WEB) { webSave(); return; }
+  lsSet(st); clearTimeout(saveT);
+  if (dbOk && docRef) saveT = setTimeout(() => { docRef.set(JSON.parse(JSON.stringify(st))).catch(() => {}); }, 500);
+}
+/* ---------- version web : connexion Google + sauvegarde Firebase ---------- */
+const WEB = !!window.BD_WEB;
+let fbUser = null, webT = 0;
+const wKey = () => KEY + '.' + (fbUser ? fbUser.uid : 'x');
+function webSave() {
+  try { localStorage.setItem(wKey(), JSON.stringify(st)); } catch (e) {}
+  clearTimeout(webT);
+  if (fbUser) webT = setTimeout(() => window.BDFB.save(fbUser, st).catch(() => {}), 800);
+}
+const xferCode = s => 'BDZ1-' + btoa(unescape(encodeURIComponent(JSON.stringify(s))));
+function readCode(t) {
+  t = String(t || '').replace(/\s+/g, '');
+  const i = t.indexOf('BDZ1-'); if (i < 0) return null;
+  try { const o = JSON.parse(decodeURIComponent(escape(atob(t.slice(i + 5))))); return o && o.coll && typeof o.coll === 'object' ? o : null; } catch (e) { return null; }
+}
+const fbReady = () => window.BDFB ? Promise.resolve(window.BDFB) : new Promise(r => window.addEventListener('bdfb', () => r(window.BDFB), { once: true }));
+function loginScreen(msg) {
+  $('#main').innerHTML = `<section class="view"><div class="hero" style="grid-template-columns:1fr;text-align:center">
+    <div><img src="img/logo.webp" alt="BIKER DOGZ" style="width:min(320px,80%);display:block;margin:0 auto 18px"><h1>Bienvenue au club</h1>
+    <p>Connecte-toi avec ton compte Google : ta collection, tes cartes améliorées et ta progression sont enregistrées en ligne et te suivent sur tous tes appareils.</p>
+    <div class="acts" style="justify-content:center"><button class="btn" id="gLogin"><svg width="18" height="18" viewBox="0 0 48 48" style="vertical-align:-3px;margin-right:6px"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Se connecter avec Google</button></div>
+    <p class="note" id="gMsg" style="margin-top:14px">${msg || ''}</p>
+    <p class="note" style="margin-top:22px">Pas encore installée ? <a href="installer.html" style="color:var(--gold2)">Installer l'appli sur ton téléphone</a></p></div></div></section>`;
+  $('#gLogin').onclick = async () => {
+    $('#gMsg').textContent = 'Connexion en cours…';
+    try { await (await fbReady()).login(); } catch (e) { $('#gMsg').textContent = 'La connexion n\'a pas abouti (' + (e && e.code || 'erreur') + '). Réessaie.'; }
+  };
+}
+function importScreen(done) {
+  $('#main').innerHTML = `<section class="view"><div class="hero" style="grid-template-columns:1fr"><div><h1>Salut ${esc((fbUser.displayName || '').split(' ')[0] || 'pilote')} !</h1>
+    <p>Première connexion sur ce compte. Tu démarres une nouvelle partie, ou tu récupères la progression de l'ancienne version de l'appli.</p>
+    <div class="acts"><button class="btn" id="newG">Nouvelle partie</button></div></div></div>
+    <div class="sec"><h2>Récupérer mon ancienne progression</h2><p class="note">Dans l'ancienne version (sur Claude), va dans le Garage, tout en bas : « Transférer ma progression », copie le code puis colle-le ici.</p>
+    <textarea id="code" rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:14px monospace" placeholder="BDZ1-…"></textarea>
+    <div class="acts"><button class="btn ghost" id="impB">Récupérer</button> <span class="note" id="impM"></span></div></div></section>`;
+  $('#newG').onclick = () => done(fresh());
+  $('#impB').onclick = () => { const o = readCode($('#code').value); if (!o) { $('#impM').textContent = 'Code non reconnu : vérifie qu\'il est copié en entier.'; return; } toast('Progression récupérée !'); done(o); };
+}
+async function bootWeb() {
+  $('#main').innerHTML = '<section class="view"><p class="note" style="text-align:center;margin-top:30vh">Démarrage…</p></section>';
+  const fb = await fbReady();
+  let started = false;
+  fb.onUser(async u => {
+    fbUser = u;
+    if (!u) { started = false; st = null; hdr0(); return loginScreen(); }
+    if (started) return; started = true;
+    let local = null; try { local = JSON.parse(localStorage.getItem(wKey()) || 'null'); } catch (e) {}
+    let cloud = null; try { cloud = await Promise.race([fb.load(u), sleep(9000).then(() => undefined)]); } catch (e) { cloud = undefined; }
+    const go = s => { st = s; tickFree(); save(); route('garage'); };
+    if (cloud && local) return go((local.ts || 0) > (cloud.ts || 0) ? local : cloud);
+    if (cloud || local) return go(cloud || local);
+    if (cloud === undefined) { started = false; $('#main').innerHTML = `<section class="view"><div class="hero" style="grid-template-columns:1fr;text-align:center"><div><h1>Pas de réseau</h1><p>Il faut une connexion internet pour récupérer ta progression la première fois sur cet appareil.</p><div class="acts" style="justify-content:center"><button class="btn" id="retry">Réessayer</button></div></div></div></section>`; $('#retry').onclick = () => location.reload(); return; }
+    importScreen(go);
+  });
+}
+function hdr0() { $('#hdrPts b').textContent = 0; $('#hdrPk b').textContent = 0; }
+async function boot() {
+  if (WEB) return bootWeb();
+  const local = lsGet();
+  try {
+    const pDb = window.claude && window.claude.use ? Promise.all([claude.use('db'), claude.use('user')]) : Promise.resolve([null, null]);
+    const [d, u] = await Promise.race([pDb, sleep(10000).then(() => [null, null])]);
+    if (d && u) {
+      const id = await u.id();
+      docRef = d.collection('data/users/' + id).doc('save');
+      const snap = await Promise.race([docRef.get(), sleep(10000).then(() => null)]);
+      const cached = snap && !snap.exists && snap.metadata && snap.metadata.fromCache;
+      if (snap && !cached) { dbOk = true; db = d;
+        if (snap.exists) st = JSON.parse(JSON.stringify(snap.data()));
+        else if (local) st = local;
+      }
+    }
+  } catch (e) { dbOk = false; }
+  if (!st) st = local || null;
+  if (!st) { st = fresh(); }
+  tickFree(); save(); route();
+}
+
+/* ---------- boosters gratuits ---------- */
+function tickFree() {
+  const f = st.free, now = Date.now();
+  while (f.stock < FREE_MAX && now >= f.t + H12) { f.stock++; f.t += H12; }
+  if (f.stock >= FREE_MAX) f.t = now;
+}
+const packs = () => { tickFree(); return st.free.stock + st.bonus; };
+function nextFreeIn() { tickFree(); return st.free.stock >= FREE_MAX ? 0 : st.free.t + H12 - Date.now(); }
+const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return `${h}h ${String(m).padStart(2, '0')}min ${String(x).padStart(2, '0')}s`; };
+
+/* ---------- utilitaires d'affichage ---------- */
+const owned = n => st.coll[n] || 0;
+const ownedSet = () => Object.keys(st.coll).filter(k => st.coll[k] > 0);
+const playable = () => CARDS.filter(c => owned(c.n) > 0);
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function hdr() { $('#hdrPts b').textContent = st.points; $('#hdrPk b').textContent = packs(); }
+const ico = { fuel: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M15 9h2l2 2v6a2 2 0 0 0 4 0V8l-3-3"/><path d="M7 7h5v4H7z"/></svg>',
+  pack: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 7h14"/></svg>' };
+
+let view = 'garage';
+function route(v) {
+  if (v) view = v;
+  for (const b of document.querySelectorAll('.nav button')) b.setAttribute('aria-current', b.dataset.go === (view === 'route' || view === 'tactique' ? 'combat' : view) ? 'page' : 'false');
+  if (view !== 'combat' && view !== 'route') pendingRoute = null;
+  if (view === 'tactique') pendingRoute = null;
+  hdr();
+  if (!st.starter) return viewStarter();
+  ({ garage: viewGarage, boosters: viewBoosters, collection: viewCollection, combat: viewCombat, route: viewRoute, tactique: viewTactique }[view] || viewGarage)();
+  window.scrollTo(0, 0);
+}
+document.querySelector('.nav').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && st) route(b.dataset.go); });
+$('#hdrPts').innerHTML = ico.fuel + ' <b>0</b>'; $('#hdrPk').innerHTML = ico.pack + ' <b>0</b>';
+const sndIco = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9h4l5-4v14l-5-4H4z"/>${sndOn() ? '<path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>' : '<path d="m17 9 5 6M22 9l-5 6"/>'}</svg>`;
+const sb = document.createElement('button'); sb.className = 'chip'; sb.id = 'hdrSnd'; sb.setAttribute('aria-label', 'Son'); sb.style.minHeight = '36px';
+$('.top').appendChild(sb); const sbUpd = () => { sb.innerHTML = sndIco(); sb.setAttribute('aria-pressed', sndOn()); };
+sb.onclick = () => { if (!st) return; st.sound = sndOn() ? 0 : 1; save(); sbUpd(); sfx('flip'); };
+setTimeout(sbUpd, 0);
+$('#hdrPk').style.cursor = 'pointer'; $('#hdrPk').addEventListener('click', () => st && route('boosters'));
+
+/* ---------- premier lancement ---------- */
+function viewStarter() {
+  $('#main').innerHTML = `<section class="view"><div class="hero" style="grid-template-columns:1fr">
+    <div><h1>Bienvenue au club</h1><p>Choisis ton clan de départ. Tu reçois 3 Communes et 2 Rares de ce clan : de quoi former ta première équipe et rouler tout de suite. Le reste, il faudra le gagner en boosters.</p></div></div>
+    <div class="clanrow" style="margin-top:24px">${[1, 2, 3, 4, 5].map(i => `<button class="cl" data-c="${i}" style="min-height:44px"><img src="img/m${i}.webp" alt=""><b style="color:${CLANS[i].c}">${String(i).padStart(3, '0')}</b>${CLANS[i].nm}<small>${CLANS[i].moto}</small></button>`).join('')}</div>
+    <p class="note" style="margin-top:18px">Ta collection est enregistrée sur ton compte et te suit sur tes appareils.</p></section>`;
+  $('#main').querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => {
+    const cl = +b.dataset.c; const pool = CARDS.filter(c => c.cl === cl);
+    const com = pool.filter(c => c.rar === 'Commune').map(c => c.n);
+    const rar = pool.filter(c => c.rar === 'Rare').map(c => c.n).sort(() => Math.random() - .5).slice(0, 2);
+    st.starter = cl; for (const n of com.concat(rar)) st.coll[n] = 1; save();
+    revealCards(com.concat(rar), 'Ton équipe de départ', () => { route('garage'); offerTuto(); });
+  }));
+}
+
+/* ---------- Garage ---------- */
+function viewGarage() {
+  const have = CARDS.filter(c => owned(c.n)).length + (st.hom.length ? 1 : 0);
+  const pct = Math.round(have / 102 * 100);
+  const fanIds = ownedSet().map(k => k === 'H' ? 'H' : +k).sort((a, b) => rk(b) - rk(a)).slice(0, 5);
+  const p = packs();
+  $('#main').innerHTML = `<section class="view">
+    <div class="hero"><div><h1>Ton garage</h1><p>Ouvre tes boosters, complète les 5 clans, fais monter tes cartes de niveau et lance tes pilotes en course. Un booster gratuit toutes les 12 heures, et des cartes à gagner à chaque victoire.</p>
+      <div class="acts"><button class="btn" id="goPk">${p ? `Ouvrir un booster (${p})` : 'Voir les boosters'}</button><button class="btn red" id="goFight">Courir</button></div></div>
+      <div class="fan" aria-hidden="true">${fanIds.map((n, i) => `<img src="${img(n, 1)}" alt="" style="transform:translate(-50%,-50%) rotate(${(i - (fanIds.length - 1) / 2) * 11}deg) translateY(${Math.abs(i - (fanIds.length - 1) / 2) * 10}px)">`).join('')}</div></div>
+    <div class="tiles">
+      <div class="tile"><b>${have}<small style="font-size:16px;color:var(--mute)"> / 102</small></b><span>Cartes collectionnées</span><div class="bar"><i style="width:${pct}%"></i></div></div>
+      <div class="tile"><b>${st.points}</b><span>Points de garage</span></div>
+      <div class="tile"><b>Niv. ${lvlOf(st.xp)}</b><span>Pilote · ${st.xp || 0} XP</span></div>
+      <div class="tile"><b>${st.stats.w}<small style="font-size:16px;color:var(--mute)"> V · ${st.stats.l} D</small></b><span>Victoires</span></div>
+      <div class="tile"><b>${st.stats.packs}</b><span>Boosters ouverts</span></div>
+    </div>
+    <div class="sec"><h2>Missions du jour</h2>${missionsHTML()}</div>
+    <div class="sec"><button class="routeCta" id="goRoute2"><img src="img/m0.webp" alt=""><div><b>Route des Clans</b><span>Affronte les 5 clans étape par étape jusqu'à leurs Légendaires, puis The King.</span></div><span class="chip">${routeStars()} ★</span></button></div>
+    <div class="sec"><h2>Les 5 clans</h2><div class="clanrow">${[1, 2, 3, 4, 5].map(i => { const n = CARDS.filter(c => c.cl === i && owned(c.n)).length; return `<button class="cl" data-cl="${i}"><img src="img/m${i}.webp" alt=""><b style="color:${CLANS[i].c}">${CLANS[i].nm}</b>${n} / 20</button>`; }).join('')}</div></div>
+    <div class="sec"><h2>Apprendre à jouer</h2><p class="note">Une course d'entraînement guidée pas à pas : épreuves, placement des pilotes, récompenses.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
+    <div class="sec"><h2>Règles du jeu</h2><p class="note">Le livret de règles v1 s'applique. Les capacités au texte ambigu suivent les interprétations validées : voir chaque carte dans la collection.</p>
+      ${WEB ? '' : '<p><a href="https://claude.ai/artifact/3zfbmRMVfqxYtaD71uLff4" style="color:var(--gold2)">Ouvrir le livret de règles</a></p>'}</div>
+    <div class="sec"><h2>${WEB ? 'Mon compte' : 'Transférer ma progression'}</h2>${WEB ? `<p class="note">Connecté avec Google : <b>${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}</b>${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}. Ta progression est enregistrée en ligne automatiquement.</p><div class="acts"><button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
+    <details class="reset"><summary>Recommencer à zéro</summary><p class="note">Efface toute ta collection, tes points et tes victoires.</p><button class="btn ghost" id="rst">Tout effacer</button> <span id="rstC"></span></details>
+  </section>`;
+  $('#goPk').onclick = () => route('boosters'); $('#goRoute2').onclick = () => route('route'); bindMissions($('#main')); $('#tutoB').onclick = startTuto; $('#goFight').onclick = () => route('combat');
+  $('#main').querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { colTab = +b.dataset.cl; route('collection'); });
+  if (WEB) $('#logout').onclick = () => window.BDFB.logout();
+  else $('#xfer').onclick = () => { const c = xferCode(st); $('#xferBox').innerHTML = `<textarea readonly rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace">${c}</textarea><div class="acts"><button class="btn" id="xcopy">Copier le code</button></div>`; const ta = $('#xferBox textarea'); ta.onclick = () => ta.select(); $('#xcopy').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Code copié !'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Code copié !'); } }; };
+  $('#rst').onclick = () => { $('#rstC').innerHTML = '<button class="btn red" id="rst2">Confirmer l\'effacement</button>'; $('#rst2').onclick = () => { st = fresh(); save(); route('garage'); }; };
+}
+const rk = n => n === 'H' ? 7 : n === 0 ? 6 : RAR.indexOf(byId[n].rar);
+
+/* ---------- Boosters ---------- */
+let tmr = 0;
+function packHTML() { return `<div class="pack" id="pack"><img class="lg" src="img/logo.webp" alt="BIKER DOGZ"><div class="meds">${[1, 2, 3, 4, 5].map(i => `<img src="img/m${i}.webp" alt="">`).join('')}</div><div class="lbl">BOOSTER · 5 CARTES</div></div>`; }
+function viewBoosters() {
+  clearInterval(tmr);
+  const p = packs();
+  $('#main').innerHTML = `<section class="view"><div class="pk-stage">${packHTML()}
+    <div><div class="note">Boosters disponibles : <b style="color:var(--gold2)">${st.free.stock}</b> gratuit${st.free.stock > 1 ? 's' : ''}${st.bonus ? ` + <b style="color:var(--gold2)">${st.bonus}</b> gagné${st.bonus > 1 ? 's' : ''} en combat` : ''}</div>
+    <div id="nx" class="note"></div></div>
+    <button class="btn" id="open" ${p ? '' : 'disabled'}>${p ? 'Ouvrir le booster' : 'Aucun booster disponible'}</button>
+    <details style="width:100%;max-width:560px;text-align:left"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700">Probabilités de tirage</summary>${oddsTable()}</details>
+    <div class="sec" style="width:100%;max-width:560px;text-align:left"><h2>Recycler les doublons</h2><p class="note">Chaque doublon rapporte des points de garage. Avec ces points, tu choisis une carte précise dans ta collection.</p>${dustBlock()}</div>
+  </div></section>`;
+  const nx = $('#nx'); const upd = () => { const ms = nextFreeIn(); nx.innerHTML = ms ? `Prochain booster gratuit dans <span class="timer">${fmt(ms)}</span>` : 'Stock de boosters gratuits plein (2 maximum)'; if (!ms && $('#open') && $('#open').disabled) route('boosters'); hdr(); };
+  upd(); tmr = setInterval(() => { if (view !== 'boosters' || !document.body.contains(nx)) return clearInterval(tmr); upd(); }, 1000);
+  $('#open').onclick = openPack;
+  const rb = $('#recy'); if (rb) rb.onclick = recycleAll;
+}
+function oddsTable() {
+  const cols = ['Commune', 'Rare', 'Épique', 'Ultra Rare', 'Légendaire'];
+  return `<table class="odds"><thead><tr><th>Position</th>${cols.map(c => `<th style="color:${RCOL[c]}">${c}</th>`).join('')}</tr></thead><tbody>
+  ${ODDS.map(o => `<tr><td>${o.lbl}</td>${cols.map(c => `<td>${o.t[c] ? o.t[c] + ' %' : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  <p class="note">En carte 5, avant la rareté : <b>Hommage « Gratzob — Le Créateur »</b> 1 chance sur 5 000, <b>The King</b> 1 chance sur 20 000. Dans une rareté, chaque carte des 5 clans a la même chance de sortir.</p>
+  <p class="note">Soit, pour une carte précise : Commune ${(100 * (3 * .6) / 15).toFixed(1)} % par booster, Rare ${(100 * (3 * .4 + .7 + .5) / 40).toFixed(1)} %, Épique ${(100 * (.25 + .38) / 30).toFixed(1)} %, Ultra Rare ${(100 * (.05 + .1) / 10).toFixed(1)} %, Légendaire ${(100 * .02 / 5).toFixed(2)} %.</p>`;
+}
+function dupes() { let pts = 0, n = 0; for (const k in st.coll) { const c = byId[k]; if (!c || !c.n) continue; const x = st.coll[k] - 1; if (x > 0) { pts += x * DUST[c.rar]; n += x; } } return { pts, n }; }
+function dustBlock() { const d = dupes(); return d.n ? `<p><b>${d.n}</b> doublon${d.n > 1 ? 's' : ''} recyclable${d.n > 1 ? 's' : ''} pour <b style="color:var(--gold2)">${d.pts} points</b>.</p><button class="btn ghost" id="recy">Recycler tous les doublons</button><p class="note">Attention : les doublons servent aussi à faire monter tes cartes de niveau. Recycle seulement ceux dont tu n'as pas besoin.</p>`
+  : '<p class="note">Aucun doublon pour l\'instant. The King et la carte Hommage ne se recyclent jamais.</p>'; }
+function recycleAll() { const d = dupes(); for (const k in st.coll) { const c = byId[k]; if (c && c.n && st.coll[k] > 1) st.coll[k] = 1; } st.points += d.pts; save(); toast(`+${d.pts} points de garage`); route(view); }
+function openPack() {
+  if (!packs()) return;
+  if (st.bonus > 0) st.bonus--; else { if (st.free.stock >= FREE_MAX) st.free.t = Date.now(); st.free.stock--; }
+  const cards = drawPack(); const newOnes = new Set();
+  for (const n of cards) {
+    if (n === 'H') { const num = 1 + Math.floor(Math.random() * 10); st.hom.push(num); if (!st.coll.H) newOnes.add('H'); st.coll.H = (st.coll.H || 0) + 1; }
+    else { if (!owned(n)) newOnes.add(n); st.coll[n] = owned(n) + 1; }
+  }
+  st.stats.packs++; track('pack'); save(); hdr();
+  revealCards(cards, 'Booster ouvert', () => route(view), newOnes, true);
+}
+/* scène d'ouverture : on déchire le booster, puis les cartes se révèlent une à une */
+const RAYC = ['', '', '#c06bff', '#ffcc33', '#ff7a1a', '#ffe9a8', '#ffe9a8', '#ff4d4d'];
+function revealCards(cards, title, done, newOnes = new Set(cards), withPack = false) {
+  const order = cards.map((n, i) => ({ n, i })).sort((a, b) => rk(a.n) - rk(b.n) || a.i - b.i).map(x => x.n); // la plus rare en dernier
+  const sc = document.createElement('div'); sc.className = 'scene';
+  const homNum = st.hom[st.hom.length - 1];
+  sc.innerHTML = `<div class="rays" id="rays"></div><div class="burst" id="burst"></div><div class="rar" id="rarL"></div>
+    <div class="stage">
+      ${withPack ? `<div class="bpack" id="bp"><div class="cap"><div class="capin"></div></div><div class="body">${packHTML()}</div><div class="cut"><i></i></div><div class="beam"></div></div>` : ''}
+      <div class="stack ${withPack ? 'inpack' : ''}" id="stk">${order.map((n, i) => { const r = rk(n);
+        return `<div class="cardx r${r}" data-i="${i}" style="z-index:${10 - i};--o:${i}"><div class="tilt"><div class="flip">
+          <div class="face"><img src="${back(n, homNum)}" alt="Dos de carte" draggable="false"></div>
+          <div class="face front"><img src="${img(n, 1)}" alt="${esc(cardOf(n).name)}" draggable="false">${r >= 2 ? '<div class="holo"></div>' : ''}</div></div></div></div>`; }).join('')}</div>
+    </div>
+    <div class="hint"><span id="hintT">${withPack ? 'Glisse ton doigt le long du haut du booster pour l\'ouvrir' : 'Touche ou glisse la carte pour la retourner'}</span>
+      <div class="acts" style="justify-content:center">${withPack ? '<button class="btn ghost" id="tap">Ouvrir sans glisser</button>' : ''}<button class="btn ghost" id="skip" ${withPack ? 'hidden' : ''}>Tout révéler</button></div></div>`;
+  document.body.appendChild(sc);
+  const stk = $('#stk', sc), hint = $('#hintT', sc), rays = $('#rays', sc);
+  const els = [...sc.querySelectorAll('.cardx')];
+  let i = 0, opened = false, busy = withPack;
+  const lbl = n => { const c = cardOf(n); return `<span style="color:${RCOL[c.rar]}">${esc(c.rar)}${newOnes.has(n) ? ' · Nouveau !' : ''}</span>`; };
+  /* --- le booster --- */
+  if (withPack) {
+    const bp = $('#bp', sc); let x0 = null, best = 0;
+    const tear = () => {
+      if (bp.classList.contains('torn')) return; bp.classList.add('torn'); sfx('tear'); $('#tap', sc).hidden = true; hint.textContent = '';
+      if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+      setTimeout(() => { stk.classList.remove('inpack'); stk.classList.add('rise'); }, 650);
+      setTimeout(() => { bp.remove(); stk.classList.remove('rise'); busy = false; $('#skip', sc).hidden = false; hint.textContent = 'Touche ou glisse la carte pour la retourner'; }, 1500);
+    };
+    bp.addEventListener('pointerdown', e => { const r = bp.getBoundingClientRect(); if (e.clientY - r.top < r.height * 0.32) { x0 = e.clientX; best = 0; bp.setPointerCapture(e.pointerId); } else { bp.classList.remove('nudge'); void bp.offsetWidth; bp.classList.add('nudge'); } });
+    bp.addEventListener('pointermove', e => { if (x0 === null) return; const r = bp.getBoundingClientRect(); best = Math.max(best, Math.abs(e.clientX - x0) / r.width); bp.style.setProperty('--cut', Math.min(1, best)); if (best > 0.6) { x0 = null; tear(); } });
+    bp.addEventListener('dragstart', e => e.preventDefault());
+    bp.addEventListener('pointerup', () => { if (x0 !== null && best < 0.6) bp.style.setProperty('--cut', 0); x0 = null; });
+    $('#tap', sc).onclick = tear;
+  }
+  /* --- les cartes --- */
+  const flipTop = () => {
+    const el = els[i], n = order[i], r = rk(n);
+    const go = () => {
+      el.classList.remove('charge'); el.classList.add('open'); opened = true; busy = false; sfx(r >= 2 ? 'rare' : 'flip');
+      $('#rarL', sc).innerHTML = lbl(n);
+      if (r >= 2) { rays.style.setProperty('--rc', RAYC[r]); rays.classList.add('on'); }
+      if (r >= 4) { const b = $('#burst', sc); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); if (navigator.vibrate) try { navigator.vibrate([40, 40, 80]); } catch (e) {} }
+      hint.textContent = i < els.length - 1 ? 'Glisse la carte pour voir la suivante' : 'Glisse la carte pour le récapitulatif';
+    };
+    if (r >= 3) { busy = true; sfx('rev'); el.classList.add('charge'); hint.textContent = '…'; setTimeout(go, 900); } else go();
+  };
+  const throwTop = dir => {
+    const el = els[i]; el.style.setProperty('--fx', (dir || 1) * 130 + 'vw'); el.classList.add('gone');
+    rays.classList.remove('on'); opened = false; i++; $('#rarL', sc).innerHTML = '';
+    if (i >= els.length) setTimeout(summary, 350);
+  };
+  const act = dir => { if (busy || i >= els.length) return; if (!opened) flipTop(); else throwTop(dir); };
+  let px = null, py = 0;
+  stk.addEventListener('pointerdown', e => { px = e.clientX; py = e.clientY; });
+  stk.addEventListener('pointerup', e => { if (px === null) return; const dx = e.clientX - px; px = null; act(Math.abs(dx) > 30 ? Math.sign(dx) : 1); });
+  stk.addEventListener('pointermove', e => {   // la carte suit le doigt (effet holo)
+    const el = els[i]; if (!el || !opened) return; const r = el.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / r.width, my = (e.clientY - r.top) / r.height;
+    el.style.setProperty('--rx', ((0.5 - my) * 18).toFixed(1) + 'deg'); el.style.setProperty('--ry', ((mx - 0.5) * 22).toFixed(1) + 'deg');
+    el.style.setProperty('--mx', (mx * 100).toFixed(0) + '%'); el.style.setProperty('--my', (my * 100).toFixed(0) + '%');
+  });
+  stk.addEventListener('pointerleave', () => { const el = els[i]; if (el) { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); } });
+  $('#skip', sc).onclick = summary;
+  function summary() {
+    rays.classList.remove('on');
+    sc.innerHTML = `<div style="display:grid;gap:18px;justify-items:center;padding:20px;max-height:100%;overflow:auto"><h2 style="color:var(--gold2);font-size:32px">${esc(title)}</h2>
+      <div class="sum">${order.map((n, k) => `<figure class="r${rk(n)}" style="--d:${k * 90}ms">${newOnes.has(n) ? '<span class="new">NOUVEAU</span>' : ''}<img src="${img(n, 1)}" alt="${esc(cardOf(n).name)}"><figcaption style="text-align:center;font-size:14px;color:${RCOL[cardOf(n).rar]}">${esc(cardOf(n).name)}</figcaption></figure>`).join('')}</div>
+      <div class="acts" style="justify-content:center">${packs() ? '<button class="btn" id="again">Ouvrir le suivant</button>' : ''}<button class="btn ghost" id="close">Continuer</button></div></div>`;
+    $('#close', sc).onclick = () => { sc.remove(); done(); };
+    const ag = $('#again', sc); if (ag) ag.onclick = () => { sc.remove(); view = 'boosters'; route('boosters'); openPack(); };
+    sc.querySelectorAll('.sum figure').forEach(f => f.onclick = () => { const n = order[[...f.parentNode.children].indexOf(f)]; cardModal(n); });
+  }
+}
+
+/* ---------- Collection ---------- */
+let colTab = 0;
+function viewCollection() {
+  const tabs = [[0, 'Toutes']].concat([1, 2, 3, 4, 5].map(i => [i, CLANS[i].nm])).concat([[9, 'Spéciales']]);
+  let list = colTab === 9 ? [0, 'H'] : CARDS.filter(c => c.n && (!colTab || c.cl === colTab)).map(c => c.n);
+  if (!colTab) list = list.concat([0, 'H']);
+  const have = list.filter(n => owned(n)).length;
+  $('#main').innerHTML = `<section class="view"><h1 style="font-size:32px">Collection</h1>
+    <p class="note">${have} carte${have > 1 ? 's' : ''} sur ${list.length} dans cette vue. Touche une carte pour la voir en grand et la retourner.</p>
+    <div class="tabs" role="toolbar">${tabs.map(([k, l]) => `<button data-t="${k}" aria-pressed="${colTab === k}">${k >= 1 && k <= 5 ? `<img src="img/m${k}.webp" alt="">` : ''}${esc(l)}</button>`).join('')}</div>
+    <div class="bar"><i style="width:${Math.round(have / list.length * 100)}%"></i></div>
+    <div class="grid">${list.map(n => { const o = owned(n); const c = cardOf(n);
+      return `<button class="cd ${o ? '' : 'miss'}" data-n="${n}" aria-label="${o ? esc(c.name) : 'Carte manquante N°' + (n === 'H' ? 'Hommage' : pad(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">${o ? (o > 1 ? `<span class="qty">×${o}</span>` : '') : `<span class="no">${n === 'H' ? '???' : n === 0 ? 'N°000' : 'N°' + pad(n)}</span>`}</button>`; }).join('')}</div></section>`;
+  $('#main').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { colTab = +b.dataset.t; viewCollection(); });
+  $('#main').querySelectorAll('[data-n]').forEach(b => b.onclick = () => cardModal(b.dataset.n === 'H' ? 'H' : +b.dataset.n));
+}
+const RULINGS = {
+  1: "Interprétation : « allié » = un autre pilote de l'équipe, Indiana ne se donne donc pas le bonus.",
+  3: "Interprétation : Dakota ne se donne pas le bonus (« allié » = un autre pilote).",
+  11: "Interprétation : ne fonctionne que si Maverick est le dernier pilote de son équipe en piste.",
+  15: "Interprétation : attaque de base immédiate à +23 %, qui passe à travers les protections, esquives et ripostes de la cible.",
+  0: "Interprétation : ne copie que les capacités à lancer, pas celles à déclenchement automatique. Les cibles sont choisies automatiquement.",
+  43: "Interprétation : effet toujours actif. Chaque tour où Mako n'attaque pas (il passe ou est étourdi), il récupère 11 PV.",
+  85: "Interprétation : effet toujours actif sur ses attaques de base.",
+  8: "Interprétation : retire le bonus de statistique le plus récent de la cible ; si elle n'en a pas, son prochain bonus est annulé.",
+  95: "À valider : la seule capacité d'Eudora étant Bouton Secret, l'effet de répétition n'a pour l'instant aucune cible.",
+};
+const SELF_NEXT = new Set([4, 7, 11, 14, 16, 18, 47, 59, 61, 67, 68, 71, 78, 80, 81, 86, 87, 92, 96, 97]);
+function cardModal(n) {
+  const c = cardOf(n), o = owned(n);
+  const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
+  const ab = AB[c.n]; const isP = n !== 'H';
+  let wait = ''; if (isP && ab && !ab.passive) wait = ab.once ? '1 fois par combat' : ab.cd ? `1 fois tous les ${ab.cd + 1} tours` : `Recharge : ${waitFor(c.M)} tour${waitFor(c.M) > 1 ? 's' : ''} d'attente`;
+  if (isP && ab && ab.passive) wait = 'Déclenchement automatique';
+  const nums = n === 'H' ? st.hom.slice().sort((a, b) => a - b) : [];
+  const price = PRICE[c.rar];
+  m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}"><img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
+    <div class="info">
+      <h2>${o ? esc(c.name) : 'Carte non obtenue'}</h2>
+      <div class="sub">${n === 'H' ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · rejoint n\'importe quel clan' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
+      ${o ? `${isP ? upgradeHTML(n) : ''}
+      <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
+      ${RULINGS[c.n] !== undefined && isP ? `<div class="rule">${esc(RULINGS[c.n])}</div>` : ''}
+      ${isP && SELF_NEXT.has(c.n) ? '<div class="rule">Interprétation : ce bonus que le pilote se donne compte à partir de son prochain tour.</div>' : ''}
+      <p class="note">Moto : ${esc(c.moto)} · ${esc(c.col)} · ${esc(c.sign)}</p>
+      <p class="note">Exemplaires : <b>${o}</b>${nums.length ? ` · numéro${nums.length > 1 ? 's' : ''} ${nums.map(x => x + '/10').join(', ')}` : ''}</p>`
+      : `<p class="note">${n === 'H' ? 'Une carte ultra-secrète se cache ici… 1 chance sur 5 000 par booster.' : n === 0 ? 'La carte la plus rare du jeu : 1 chance sur 20 000 par booster.' : 'Tire-la en booster ou obtiens-la avec tes points de garage.'}</p>`}
+      <div class="acts">${!o && price ? `<button class="btn" id="buy" ${st.points >= price ? '' : 'disabled'}>Obtenir · ${price} points</button>` : ''}
+        ${o > 1 && DUST[c.rar] ? `<button class="btn ghost" id="dust">Recycler 1 doublon (+${DUST[c.rar]})</button>` : ''}
+        <button class="btn ghost" id="cls">Fermer</button></div>
+      ${!o && price && st.points < price ? `<p class="note">Il te manque ${price - st.points} points.</p>` : ''}
+    </div></div>`;
+  document.body.appendChild(m);
+  const close = () => { m.remove(); if (view === 'collection') viewCollection(); };
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+  $('#cls', m).onclick = close; $('#zm', m).onclick = () => $('#zm', m).classList.toggle('back');
+  if (o && isP) bindUpgrade(m, n);
+  const bu = $('#buy', m); if (bu) bu.onclick = () => { st.points -= price; st.coll[n] = 1; save(); m.remove(); revealCards([n], 'Nouvelle carte', () => route(view)); };
+  const du = $('#dust', m); if (du) du.onclick = () => { st.coll[n]--; st.points += DUST[c.rar]; save(); hdr(); toast(`+${DUST[c.rar]} points`); m.remove(); cardModal(n); };
+  document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
+}
+
+/* ---------- Niveaux des cartes ---------- */
+const tunesOf = n => (st.tunes && st.tunes[n]) || [];
+const lvOf = n => 1 + tunesOf(n).length;
+const rcard = n => RACE.racer(byId[n], tunesOf(n));
+const costOf = n => RACE.COST[byId[n].rar];
+const pilotLv = () => lvlOf(st.xp);
+const budget = () => RACE.budgetFor(pilotLv());
+const stars5 = lv => '★'.repeat(lv) + '☆'.repeat(RACE.MAXLV - lv);
+function upgCost(n) { const lv = lvOf(n); if (lv >= RACE.MAXLV) return null; const u = RACE.UPG[lv + 1]; const m = RACE.RMUL[byId[n].rar]; return { d: u.d, p: u.p * m, lv: lv + 1 }; }
+function upgradeHTML(n) {
+  const lv = lvOf(n), u = upgCost(n), r = rcard(n), c = byId[n];
+  const stat = k => { const d = r[k] - c[k]; return `<div><b>${r[k]}</b>${SN[k]}${d ? `<small class="up">+${d}</small>` : ''}</div>`; };
+  const can = u && owned(n) - 1 >= u.d && st.points >= u.p;
+  return `<div class="upg"><div class="lvl"><span class="lst">${stars5(lv)}</span> Niveau ${lv} / ${RACE.MAXLV}${tunesOf(n).length ? ` · ${tunesOf(n).map(t => RACE.TUNES[t].nm).join(', ')}` : ''}</div>
+    <div class="stats">${['P', 'V', 'D', 'I', 'M'].map(stat).join('')}</div>
+    ${u ? `<p class="note">Passer au niveau ${u.lv} : <b>${u.d} doublon${u.d > 1 ? 's' : ''}</b> de cette carte et <b>${u.p} points</b>. Tu as ${owned(n) - 1} doublon${owned(n) - 1 > 1 ? 's' : ''} et ${st.points} points. Choisis le réglage :</p>
+    <div class="tunes">${Object.keys(RACE.TUNES).map(k => `<button class="op" data-tune="${k}" ${can ? '' : 'disabled'}><b>${RACE.TUNES[k].nm}</b><small>${RACE.TUNES[k].d}</small></button>`).join('')}</div>`
+    : '<p class="note">Niveau maximum atteint.</p>'}
+    <p class="note">Coût dans le budget d'équipe : <b>${costOf(n)}</b> (fixe, quel que soit le niveau).</p></div>`;
+}
+function bindUpgrade(m, n) {
+  m.querySelectorAll('[data-tune]').forEach(b => b.onclick = () => {
+    const u = upgCost(n); if (!u || owned(n) - 1 < u.d || st.points < u.p) return;
+    st.coll[n] -= u.d; st.points -= u.p; st.tunes = st.tunes || {}; st.tunes[n] = tunesOf(n).concat([b.dataset.tune]);
+    track('upg'); save(); hdr(); sfx('rare'); toast(`${byId[n].name} passe au niveau ${lvOf(n)} !`); m.remove(); cardModal(n);
+  });
+}
+
+/* ---------- La Course : préparation de l'équipe ---------- */
+const RPOW = { balade: 0.9, run: 1.15, legende: 1.3 };
+let rsel = [];
+const isLegN = x => x === 0 || (byId[x] && byId[x].rar === 'Légendaire');
+const used$ = a => a.reduce((s, n) => s + costOf(n), 0);
+function viewCombat() {
+  const R = pendingRoute, B$ = budget();
+  const pool = playable().sort((a, b) => rk(b.n) - rk(a.n) || tot(b) - tot(a));
+  if (!rsel.length) rsel = (st.teams.race || []).filter(n => owned(n));
+  rsel = rsel.filter(n => owned(n)).slice(0, 5);
+  if (used$(rsel) > B$) rsel = [];
+  if (!rsel.length && pool.length >= 5) rsel = autoRaceTeam();
+  const u = used$(rsel);
+  $('#main').innerHTML = `<section class="view">
+    ${R ? `<div class="rbanner"><img src="img/m${R.cl}.webp" alt=""><div><b>${R.king ? 'Le défi du King' : `Route du clan ${esc(CLANS[R.cl].nm)} · étape ${R.s + 1}${R.s === 5 ? ' (boss)' : ''}`}</b><span class="note">5 épreuves · ordinateur ${LVL[R.st.lvl].nm}</span></div><button class="chip" id="rCancel" style="min-height:40px">Annuler</button></div>`
+    : `<div class="rhero"><img src="img/m9.webp" alt=""><div><h1 style="font-size:30px">Course</h1><p class="note">5 épreuves contre un adversaire. Tu vois ses pilotes, tu places les tiens en face. 3 épreuves gagnées = victoire, et tu retournes des cartes à gagner.</p></div></div>
+    <button class="routeCta" id="goRoute"><img src="img/m0.webp" alt=""><div><b>Route des Clans</b><span>5 routes, 30 étapes, des boss et The King au bout.</span></div><span class="chip">${routeStars()} ★</span></button>
+    <h2 style="font-size:22px;margin-top:20px">Course libre</h2>
+    <div class="tabs" style="margin-top:8px">${Object.keys(LVL).map(k => `<button data-l="${k}" aria-pressed="${clvl === k}">${LVL[k].nm} · <small>${k === 'balade' ? 'facile' : k === 'run' ? 'moyen' : 'difficile'}</small></button>`).join('')}</div>`}
+    <h2 style="font-size:22px;margin-top:18px">Ton équipe de 5 pilotes</h2>
+    <div class="budget"><div><b>Budget ${u} / ${B$}</b><small>Le plafond monte avec ton niveau de pilote (${pilotLv()})</small></div><div class="bar"><i style="width:${Math.min(100, u / B$ * 100)}%;${u > B$ ? 'background:var(--bad)' : ''}"></i></div></div>
+    <div class="slots">${[0, 1, 2, 3, 4].map(i => { const n = rsel[i]; return `<button class="slot" data-s="${i}">${n !== undefined ? `<img src="${img(n)}" alt=""><small>${costOf(n)} pts</small>` : 'Pilote ' + (i + 1)}</button>`; }).join('')}</div>
+    <div class="acts"><button class="btn red" id="go" ${rsel.length === 5 && u <= B$ ? '' : 'disabled'}>Aller sur la grille</button><button class="btn ghost" id="auto" ${pool.length >= 5 ? '' : 'disabled'}>Équipe conseillée</button></div>
+    <p class="note">Coût par rareté : Commune 3 · Rare 5 · Épique 8 · Ultra Rare 12 · Légendaire 18 · The King 25. Une seule Légendaire ou The King.</p>
+    <div class="grid">${pool.map(c => { const lv = lvOf(c.n), over = !rsel.includes(c.n) && u + costOf(c.n) > B$;
+      return `<button class="cd ${rsel.includes(c.n) ? 'sel' : ''} ${over ? 'over' : ''}" data-p="${c.n}" aria-label="${esc(c.name)}"><img loading="lazy" src="${img(c.n)}" alt=""><span class="cost">${costOf(c.n)}</span>${lv > 1 ? `<span class="lvb">★${lv}</span>` : ''}</button>`; }).join('')}</div>
+  </section>`;
+  const M = $('#main');
+  const gr = $('#goRoute'); if (gr) gr.onclick = () => route('route');
+  const rc = $('#rCancel'); if (rc) rc.onclick = () => { pendingRoute = null; route('route'); };
+  M.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { clvl = b.dataset.l; viewCombat(); });
+  M.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const i = +b.dataset.s; if (rsel[i] !== undefined) { rsel.splice(i, 1); viewCombat(); } });
+  M.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    const n = +b.dataset.p, i = rsel.indexOf(n);
+    if (i >= 0) rsel.splice(i, 1);
+    else if (rsel.length < 5) {
+      if (isLegN(n) && rsel.some(isLegN)) return toast('Une seule Légendaire ou The King par équipe.');
+      if (used$(rsel) + costOf(n) > B$) return toast(`Budget dépassé : il reste ${B$ - used$(rsel)} points.`);
+      rsel.push(n);
+    }
+    viewCombat();
+  });
+  const au = $('#auto'); if (au) au.onclick = () => { rsel = autoRaceTeam(); viewCombat(); };
+  const go = $('#go'); if (go) go.onclick = () => {
+    st.teams.race = rsel.slice(); save();
+    if (R) { pendingRoute = null; startMatch(rsel.slice(), { cl: R.cl, team: R.st.team, lv: R.st.lv || 1 }, { kind: 'route', lvl: R.st.lvl, r: R.cl, s: R.s, king: R.king }); }
+    else startMatch(rsel.slice(), null, { kind: 'free', lvl: clvl });
+  };
+}
+function autoRaceTeam() {
+  const P = playable().map(c => c.n), B$ = budget(); let best = [], bv = -1;
+  const score = t => t.reduce((s, n) => { const r = rcard(n); return s + r.P + r.V + r.D + r.I + r.M; }, 0);
+  for (let k = 0; k < 1500; k++) {
+    const t = P.slice().sort(() => Math.random() - .5).slice(0, 5);
+    if (t.length < 5 || used$(t) > B$ || t.filter(isLegN).length > 1) continue;
+    const v = score(t); if (v > bv) { bv = v; best = t; }
+  }
+  return best;
+}
+function raceOpp(team, lvl) {
+  const target = used$(team) * RPOW[lvl];
+  const cl = rand([1, 2, 3, 4, 5]); const pool = CARDS.filter(c => c.cl === cl);
+  let best = null, bd = 1e9;
+  for (let k = 0; k < 600; k++) { const t = pool.slice().sort(() => Math.random() - .5).slice(0, 5); if (t.filter(c => c.rar === 'Légendaire').length > 1) continue; const d = Math.abs(t.reduce((s, c) => s + RACE.COST[c.rar], 0) - target); if (d < bd) { bd = d; best = t; } }
+  const avgLv = Math.round(team.reduce((s, n) => s + lvOf(n), 0) / team.length);
+  return { cl, team: best.map(c => c.n), lv: Math.min(5, avgLv + (lvl === 'legende' ? 1 : 0)) };
+}
+const aiRacer = (n, lv) => { const tk = Object.keys(RACE.TUNES); return RACE.racer(byId[n], Array.from({ length: Math.max(0, lv - 1) }, (_, i) => tk[(n + i) % 3])); };
+
+/* ---------- La Course : la grille ---------- */
+let MT = null, MCTX = null, mSel = null, TU = null;
+const fmtT = t => t >= 60 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}` : t.toFixed(2).replace('.', ',') + ' s';
+const wTxt = ev => Object.keys(ev.w).map(k => `${SN[k]} ${Math.round(ev.w[k] * 100)} %`).join(' · ');
+async function startMatch(team, opp, ctx) {
+  MCTX = ctx; const lvl = ctx.lvl || 'run';
+  const o = opp || raceOpp(team, lvl);
+  MT = new RACE.Match(team.map(rcard), o.team.map(n => aiRacer(n, o.lv || 1)), { lvl });
+  MT.oppCl = o.cl; MT.oppLv = o.lv || 1; mSel = null;
+  TU = ctx.kind === 'tuto' ? { step: 0 } : null;
+  const ar = document.createElement('div'); ar.className = 'arena grid5'; ar.id = 'arena';
+  ar.innerHTML = `<div class="abar"><b class="slab" style="color:var(--gold2)">La grille</b><span class="score"><span>Toi</span><b id="sc0">0</b><i>–</i><b id="sc1">0</b><img src="img/m${o.cl || 0}.webp" alt=""></span><span class="sp"></span><button class="chip" id="quit" style="min-height:40px">Abandonner</button></div>
+    <p class="note gtip" id="gtip">Touche un de tes pilotes en bas, puis l'épreuve où tu veux l'envoyer.</p>
+    <ol class="rows" id="rows"></ol>
+    <div class="hand" id="hand"></div>
+    <div class="goRow"><span class="note" id="pred"></span><button class="btn red" id="goB" disabled>Lancer la course</button></div>`;
+  document.body.appendChild(ar);
+  $('#quit').onclick = () => { if ($('#quit').dataset.c) { coachOff(); ar.remove(); MT = null; route(MCTX.kind === 'route' ? 'route' : MCTX.kind === 'tuto' ? 'garage' : 'combat'); } else { $('#quit').dataset.c = 1; $('#quit').textContent = 'Confirmer l\'abandon'; } };
+  $('#goB').onclick = runMatch;
+  drawGrid(); sfx('rev');
+  if (TU) { await coach({ el: '#rows', title: 'La grille', text: 'Voici les 5 épreuves. Chacune fait compter 2 ou 3 stats, indiquées en pourcentage. À droite, le pilote adverse déjà placé : tu sais exactement contre qui tu cours.', pos: 'bot' });
+    coach({ el: '#hand', title: 'Place tes pilotes', text: 'Touche un de tes pilotes, puis l\'épreuve où tu l\'envoies. Chaque pilote ne court qu\'une fois.', wait: 1, pos: 'top' }); }
+}
+function cmpCls(d) { return d > 2 ? 'good' : d < -2 ? 'bad' : 'even'; }
+function drawGrid() {
+  if (!MT || !$('#arena')) return;
+  const live = !!MT.res.length;
+  $('#rows').innerHTML = MT.evs.map((ev, i) => { const k = MT.slot[i], a = k !== null ? MT.mine[k] : null, b = MT.opp[i];
+    const pa = a ? Math.round(RACE.perf(a, ev)) : null, pb = Math.round(RACE.perf(b, ev)); const d = a ? RACE.perf(a, ev) - RACE.perf(b, ev) : 0;
+    return `<li class="row ${a ? 'set' : ''} ${mSel !== null && !live ? 'pick' : ''}" data-r="${i}">
+      <button class="me" data-r="${i}" aria-label="Épreuve ${i + 1}">${a ? `<img src="${img(a.n)}" alt=""><span class="nm">${esc(a.c.name)}</span>${a.lv > 1 ? `<span class="lvb">★${a.lv}</span>` : ''}` : '<span class="ph">Placer un pilote</span>'}</button>
+      <div class="ev"><div class="evbg">${SCENES.scene(ev.sc)}</div><b>${esc(ev.nm)}</b><div class="sfs">${ev.ic.map(SCENES.icon).join('')}</div>${SCENES.outline(ev.pth, 'mini')}<small class="w">${wTxt(ev)}</small>
+        ${a ? `<div class="cmp ${cmpCls(d)}"><span>${pa}</span><i>contre</i><span>${pb}</span></div>` : `<div class="cmp"><i>adversaire</i><span>${pb}</span></div>`}
+        <div class="lanes"><div class="pb pm"><i></i><em></em></div><div class="pb po"><i></i><em></em></div></div><div class="verdict"></div></div>
+      <div class="op"><img src="${img(b.n)}" alt=""><span class="nm">${esc(b.c.name)}</span>${b.lv > 1 ? `<span class="lvb">★${b.lv}</span>` : ''}</div></li>`; }).join('');
+  const placed = new Set(MT.slot.filter(x => x !== null));
+  $('#hand').innerHTML = MT.mine.map((r, k) => `<button class="hc ${placed.has(k) ? 'used' : ''} ${mSel === k ? 'on' : ''}" data-k="${k}" ${live ? 'disabled' : ''}><img src="${img(r.n)}" alt=""><small>${esc(r.c.name)}</small>${r.lv > 1 ? `<span class="lvb">★${r.lv}</span>` : ''}</button>`).join('');
+  $('#hand').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = +b.dataset.k; if (MT.res.length) return;
+    const at = MT.slot.indexOf(k); if (at >= 0 && mSel !== k) { mSel = k; } else mSel = mSel === k ? null : k; drawGrid(); sfx('flip'); });
+  $('#rows').querySelectorAll('button.me').forEach(b => b.onclick = () => { if (MT.res.length) return; const i = +b.dataset.r;
+    if (mSel === null) { if (MT.slot[i] !== null) { mSel = MT.slot[i]; MT.slot[i] = null; drawGrid(); } return; }
+    const prev = MT.slot.indexOf(mSel); if (prev >= 0) MT.slot[prev] = MT.slot[i]; else if (MT.slot[i] !== null) { /* l'ancien repart dans la main */ }
+    MT.slot[i] = mSel; mSel = null; drawGrid(); sfx('swish');
+    if (TU && TU.step === 0) { TU.step = 1; coach({ el: `.row[data-r="${i}"] .cmp`, title: 'Le duel', text: 'Ce chiffre, c\'est la performance de ton pilote sur cette épreuve, contre celle de l\'adversaire. Vert : tu es favori. Rouge : tu es outsider. Astuce : tu peux sacrifier une épreuve perdue d\'avance pour gagner les autres.', wait: 1, pos: i > 2 ? 'top' : 'bot' }); }
+  });
+  $('#rows').querySelectorAll('.row').forEach(li => li.addEventListener('click', e => { if (e.target.closest('button.me')) return; const b = li.querySelector('button.me'); if (mSel !== null && b) b.click(); }));
+  const ready = MT.ready(); const gb = $('#goB'); gb.disabled = !ready || live;
+  const fav = MT.evs.reduce((s, ev, i) => s + (MT.slot[i] !== null && RACE.perf(MT.mine[MT.slot[i]], ev) > RACE.perf(MT.opp[i], ev) ? 1 : 0), 0);
+  $('#pred').textContent = live ? '' : ready ? `Favori sur ${fav} épreuve${fav > 1 ? 's' : ''} sur 5` : `${placed.size} / 5 placés`;
+  $('#gtip').textContent = mSel !== null ? `${MT.mine[mSel].c.name} : touche l'épreuve où l'envoyer.` : 'Touche un de tes pilotes en bas, puis l\'épreuve où tu veux l\'envoyer.';
+  if (TU && ready && TU.step < 2) { TU.step = 2; coach({ el: '#goB', title: 'Prêt ?', text: 'Tout le monde est sur la grille. Lance la course !', wait: 1, pos: 'top' }); }
+}
+async function runMatch() {
+  if (!MT || !MT.ready() || MT.res.length) return;
+  coachOff(); mSel = null;
+  const res = MT.run(); drawGrid(); $('#goB').disabled = true; $('#gtip').textContent = 'Course en cours…';
+  const sc = [0, 0];
+  for (let i = 0; i < res.length; i++) {
+    const r = res[i]; await duel(r, i, sc);
+    const li = $(`.row[data-r="${i}"]`); if (li) { li.classList.add(r.w === 0 ? 'won' : 'lost'); li.querySelector('.verdict').textContent = `${r.w === 0 ? 'Gagné' : 'Perdu'} de ${r.gap.toFixed(2).replace('.', ',')} s`; }
+    if (r.w === 0) { track('manche'); if (r.gap >= 1) track('big'); }
+  }
+  matchFinish();
+}
+function duel(r, i, sc) {
+  return (R3D.ok() ? duel3d(r, i, sc) : duel2d(r, i, sc)).catch(() => duel2d(r, i, sc));
+}
+function duelShell(r, i, sc, three) {
+  const ev = r.ev, a = r.a, b = r.b;
+  const d = document.createElement('div'); d.className = 'duel' + (three ? ' d3on' : ''); d.style.setProperty('--cc', b.c.cl ? CLANS[b.c.cl].c : 'var(--gold)');
+  const card = (x, side) => `<figure class="dc ${side}"><div class="dimg"><img src="${img(x.n, 1)}" alt="${esc(x.c.name)}">${x.lv > 1 ? `<span class="lvb">★${x.lv}</span>` : ''}</div><figcaption><b>${esc(x.c.name)}</b><span>Perf. ${Math.round(RACE.perf(x, ev))}</span></figcaption><div class="dt">0,00 s</div></figure>`;
+  const top = `<div class="dtop"><small>Épreuve ${i + 1} / 5</small><b>${esc(ev.nm)}</b><div class="sfs">${ev.ic.map(SCENES.icon).join('')}</div><small class="w">${wTxt(ev)}</small></div>`;
+  d.innerHTML = three ? `<div class="d3v" id="d3v">${top}<div class="d3mini">${SCENES.outline(ev.pth)}<span class="dot dme"></span><span class="dot dop"></span></div></div>
+      <div class="dcards">${card(a, 'me')}<div class="vs">VS</div>${card(b, 'op')}</div><div class="dres" id="dres"></div>
+      <div class="dfoot"><span class="dscore">Toi <b>${sc[0]}</b> – <b>${sc[1]}</b></span><button class="btn ghost" id="dnext" hidden>Suivant</button></div>`
+    : `<div class="dbg">${SCENES.scene(ev.sc)}</div><div class="dshade"></div>${top}
+      <div class="dmap">${SCENES.outline(ev.pth)}<span class="dot dme"></span><span class="dot dop"></span></div>
+      <div class="dcards">${card(a, 'me')}<div class="vs">VS</div>${card(b, 'op')}</div><div class="dres" id="dres"></div>
+      <div class="dfoot"><span class="dscore">Toi <b>${sc[0]}</b> – <b>${sc[1]}</b></span><button class="btn ghost" id="dnext" hidden>Suivant</button></div>`;
+  $('#arena').appendChild(d); return d;
+}
+function duelEnd(d, r, i, sc, cleanup) {
+  return new Promise(done => {
+    const win = r.w === 0; sc[win ? 0 : 1]++;
+    d.querySelector('.dc.me').classList.add(win ? 'win' : 'lose'); d.querySelector('.dc.op').classList.add(win ? 'lose' : 'win');
+    d.querySelector('.dscore').innerHTML = `Toi <b>${sc[0]}</b> – <b>${sc[1]}</b>`; $('#sc0').textContent = sc[0]; $('#sc1').textContent = sc[1];
+    const res2 = d.querySelector('#dres'); res2.className = 'dres on ' + (win ? 'good' : 'bad'); res2.innerHTML = `<b>${win ? 'GAGNÉ' : 'PERDU'}</b><span>${win ? '−' : '+'}${r.gap.toFixed(3).replace('.', ',')} s</span>`;
+    sfx(win ? 'rare' : 'lose');
+    const nx = d.querySelector('#dnext'); nx.hidden = false; nx.textContent = i < 4 ? 'Épreuve suivante' : 'Résultat';
+    let gone = false; const close = () => { if (gone) return; gone = true; d.classList.add('out'); setTimeout(() => { if (cleanup) cleanup(); d.remove(); done(); }, 250); };
+    nx.onclick = close; d.addEventListener('click', e => { if (e.target.closest('.dres') || e.target === nx) close(); });
+    setTimeout(close, 2800 / spd());
+  });
+}
+const miniPlace = (d, f) => { const path = d.querySelector('.tr-fg'); if (!path) return; const L = path.getTotalLength(); d.querySelectorAll('.dot').forEach((el, k) => { const p = path.getPointAtLength(L * f[k]); el.style.left = (p.x / 200 * 100) + '%'; el.style.top = (p.y / 80 * 100) + '%'; }); };
+async function duel3d(r, i, sc) {
+  const d = duelShell(r, i, sc, true); sfx('rev');
+  const view = d.querySelector('#d3v'); const R = new R3D.Race3D(view);
+  view.insertBefore(R.r.domElement, view.firstChild);
+  R.build(r.ev, `img/s/${pad(r.a.n)}.webp`, `img/s/${pad(r.b.n)}.webp`);
+  const times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = 4300 / spd();
+  const dur = times.map(t => base * Math.min(1.28, t / fast)); const tEls = d.querySelectorAll('.dt');
+  miniPlace(d, [0, 0]);
+  await R.run(dur[0], dur[1], (t, ua, ub) => { for (let k = 0; k < 2; k++) { const f = Math.max(0, Math.min(1, t / dur[k])); tEls[k].textContent = fmtT(times[k] * f); } miniPlace(d, [ua, ub]); });
+  for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k]);
+  await duelEnd(d, r, i, sc, () => R.destroy());
+}
+async function duel2d(r, i, sc) {
+  const old = $('#arena .duel'); if (old) old.remove();
+  const d = duelShell(r, i, sc, false); sfx('rev');
+  await pause(650);
+  const times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = 2300 / spd();
+  const dur = times.map(t => base * Math.min(1.3, t / fast)); const tEls = d.querySelectorAll('.dt'); const start = performance.now();
+  await new Promise(res => { const step = now => { let fin = 0; const f = [0, 0];
+    for (let k = 0; k < 2; k++) { const x = Math.min(1, (now - start) / dur[k]); f[k] = 1 - Math.pow(1 - x, 2.2); tEls[k].textContent = fmtT(times[k] * x); if (x >= 1) fin++; }
+    miniPlace(d, f); if (fin < 2 && !RM) requestAnimationFrame(step); else { miniPlace(d, [1, 1]); for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k]); res(); } }; requestAnimationFrame(step); });
+  await duelEnd(d, r, i, sc);
+}
+function rewardPool(lvl) {
+  const t = { balade: { Commune: 60, Rare: 35, 'Épique': 5 }, run: { Commune: 45, Rare: 40, 'Épique': 12, 'Ultra Rare': 3 }, legende: { Commune: 25, Rare: 45, 'Épique': 22, 'Ultra Rare': 7, 'Légendaire': 1 } }[lvl] || { Commune: 50, Rare: 40, 'Épique': 10 };
+  return Array.from({ length: 9 }, () => rand(POOL[pickRar(t)]));
+}
+function matchFinish() {
+  const w = MT.winner, wins = MT.wins; const ar = $('#arena'); if (!ar) return;
+  const rew = []; let starsTxt = ''; const stars = w === 0 ? wins - 2 : 0; let picks = stars;
+  if (MCTX.kind !== 'tuto') track('fight');
+  if (MCTX.kind === 'tuto') { const first = !st.tuto; st.tuto = 1; if (first) st.bonus++; rew.push(first ? 'Tutoriel terminé · +1 booster offert' : 'Tutoriel terminé'); picks = Math.max(1, picks); }
+  else if (MCTX.kind === 'route') {
+    st.route = st.route || {}; const key = MCTX.king ? 'king' : rKey(MCTX.r, MCTX.s); const sg = MCTX.king ? kingStage() : routeStages(MCTX.r)[MCTX.s];
+    const old = st.route[key] || 0;
+    if (w === 0) { st.stats.w++; track('win'); track('route'); } else st.stats.l++;
+    if (stars > old) {
+      if (!old) { const bo = MCTX.king ? 5 : sg.boss ? 2 : MCTX.s === 2 ? 1 : 0; if (bo) { st.bonus += bo; rew.push(`+${bo} booster${bo > 1 ? 's' : ''}`); } else { st.points += 20; rew.push('+20 points'); } }
+      st.points += 10 * (stars - old); rew.push(`+${10 * (stars - old)} points d'étoiles`); st.route[key] = stars;
+    }
+    addXp(w === 0 ? 40 + stars * 10 : 15); rew.push(`+${w === 0 ? 40 + stars * 10 : 15} XP`);
+  } else {
+    const L = MCTX.lvl || 'run';
+    if (w === 0) { st.stats.w++; track('win'); const p = L === 'balade' ? 10 : L === 'run' ? 20 : 40; st.points += p; rew.push(`+${p} points`); }
+    else { st.stats.l++; st.points += 5; rew.push('+5 points'); }
+    const xp = w === 0 ? (L === 'legende' ? 60 : L === 'run' ? 40 : 20) : 15; addXp(xp); rew.push(`+${xp} XP`);
+  }
+  if (w === 0 && wins === 5) track('sweep');
+  if (w === 0) starsTxt = `<div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 250}ms">★</span>`).join('')}</div>`;
+  save(); hdr(); sfx(w === 0 ? 'win' : 'lose');
+  const e = document.createElement('div'); e.className = 'end' + (w === 1 ? ' lose' : '');
+  const lvlP = MCTX.kind === 'route' ? (MCTX.lvl || 'run') : MCTX.kind === 'tuto' ? 'balade' : (MCTX.lvl || 'run');
+  const cards = picks ? rewardPool(lvlP) : [];
+  e.innerHTML = `<div class="endin"><h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2>${starsTxt}<p class="note">${wins} épreuve${wins > 1 ? 's' : ''} gagnée${wins > 1 ? 's' : ''} sur 5</p>
+    <p style="font-weight:800;color:var(--gold2);font-size:18px">${rew.map(esc).join(' · ')}</p>
+    ${picks ? `<p class="pickt" id="pickt">Retourne ${picks} carte${picks > 1 ? 's' : ''} : elle${picks > 1 ? 's' : ''} rejoin${picks > 1 ? 'nent' : 't'} ta collection</p>
+    <div class="pickg">${cards.map((n, i) => `<button class="pk" data-i="${i}"><div class="flip"><img src="${back(n)}" alt="Carte cachée"><img class="fc" src="${img(n)}" alt="${esc(byId[n].name)}"></div></button>`).join('')}</div>` : '<p class="note">Gagne au moins 3 épreuves pour retourner des cartes.</p>'}
+    <div class="acts" style="justify-content:center" id="eActs" ${picks ? 'hidden' : ''}>${MCTX.kind === 'tuto' ? '<button class="btn" id="eT">Continuer la visite</button>' : `<button class="btn red" id="eR">${MCTX.kind === 'route' ? (w === 0 ? 'Route des Clans' : 'Réessayer') : 'Revanche'}</button><button class="btn ghost" id="eQ">Retour</button>`}</div></div>`;
+  ar.appendChild(e);
+  let left = picks;
+  e.querySelectorAll('.pk').forEach(b => b.onclick = () => {
+    if (!left || b.classList.contains('open')) return; left--; const n = cards[+b.dataset.i];
+    b.classList.add('open', 'mine'); const isNew = !owned(n); st.coll[n] = owned(n) + 1; save(); sfx(rk(n) >= 2 ? 'rare' : 'flip');
+    if (isNew) b.insertAdjacentHTML('beforeend', '<span class="new">NOUVEAU</span>');
+    $('#pickt', e).textContent = left ? `Encore ${left} carte${left > 1 ? 's' : ''} à retourner` : 'Voilà ce que tu as gagné. Les autres cartes étaient :';
+    if (!left) { setTimeout(() => { e.querySelectorAll('.pk:not(.open)').forEach(x => x.classList.add('open', 'other')); $('#eActs', e).hidden = false; }, 500); }
+  });
+  const ctx = MCTX, team = MT.mine.map(r => r.n), opp = { cl: MT.oppCl, team: MT.theirs.map(r => r.n), lv: MT.oppLv };
+  const out = v => { ar.remove(); MT = null; route(v); };
+  const eT = $('#eT', e); if (eT) eT.onclick = () => { out('garage'); navTour(); };
+  const eQ = $('#eQ', e); if (eQ) eQ.onclick = () => out(ctx.kind === 'route' ? 'route' : 'combat');
+  const eR = $('#eR', e); if (eR) eR.onclick = () => { if (ctx.kind === 'route' && w === 0) return out('route'); ar.remove(); MT = null; startMatch(team, ctx.kind === 'route' ? opp : null, ctx); };
+  if (TU) coach({ el: '.pickg', title: 'Tes récompenses', text: 'Comme dans les jeux de cartes de course : selon tes victoires, tu retournes 1 à 3 cartes face cachée. Elles rejoignent ta collection, et leurs doublons servent à faire monter tes cartes de niveau.', pos: 'top' });
+}
+
+/* ---------- Combat tactique : préparation ---------- */
+let cmode = 'duel', cclan = 0, sel = [], carc = true, clvl = 'balade', pendingRoute = null;
+const LVL = { balade: { nm: 'Balade', noise: 16, ab: 0.6, pow: 0.9, rew: '+10 points' }, run: { nm: 'Run', noise: 3, ab: 1, pow: 1, rew: '+1 booster · +20 points' }, legende: { nm: 'Légende', noise: 0, ab: 1, pow: 1.08, rew: '+1 booster · +40 points' } };
+function viewTactique() {
+  const R = null;
+  if (R) { cmode = 'duel'; carc = true; }
+  if (!carc && cmode === 'duel') cmode = 'classic';
+  const counts = {}; for (const c of playable()) if (c.cl) counts[c.cl] = (counts[c.cl] || 0) + 1;
+  const need = R ? R.st.team.length : cmode === 'classic' ? 5 : 3;
+  const tkey = cmode + need;
+  const hasKing = owned(0) > 0;
+  const okClan = cl => (!R || cl !== R.cl) && (counts[cl] || 0) + (hasKing ? 1 : 0) >= need && (counts[cl] || 0) >= need - (hasKing ? 1 : 0);
+  if (!cclan || !okClan(cclan)) { cclan = [1, 2, 3, 4, 5].find(okClan) || 0; sel = (st.teams[tkey + cclan] || []).filter(n => owned(n)); }
+  sel = sel.filter(n => owned(n)).slice(0, need);
+  const pool = cclan ? playable().filter(c => c.cl === cclan || (c.n === 0)).sort((a, b) => rk(b.n) - rk(a.n) || tot(b) - tot(a)) : [];
+  const slots = Array.from({ length: need }, (_, i) => sel[i]);
+  const miss = cl => Math.max(0, need - (counts[cl] || 0) - (hasKing ? 1 : 0));
+  $('#main').innerHTML = `<section class="view">
+    ${R ? `<div class="rbanner"><img src="img/m${R.cl}.webp" alt=""><div><b>${R.king ? 'Le défi du King' : `Route du clan ${esc(CLANS[R.cl].nm)} · étape ${R.s + 1}${R.s === 5 ? ' (boss)' : ''}`}</b><span class="note">Duel à ${R.st.team.length} pilotes · niveau ${LVL[R.st.lvl].nm} · ton clan doit être différent</span></div><button class="chip" id="rCancel" style="min-height:40px">Annuler</button></div>` : `
+    <button class="routeCta" id="goRoute"><img src="img/m0.webp" alt=""><div><b>Route des Clans</b><span>5 routes, 30 étapes, des boss et The King au bout. Gagne des étoiles et des boosters.</span></div><span class="chip">${routeStars()} ★</span></button>
+    <h2 style="font-size:24px;margin-top:22px">Combat libre</h2>
+    <div class="mode" style="margin-top:10px"><button data-a="1" aria-pressed="${carc}"><b>Arcade</b><small class="note">50 PV, Nitro, changements au stand. Rapide et nerveux.</small></button>
+      <button data-a="0" aria-pressed="${!carc}"><b>Règles officielles</b><small class="note">100 PV, règles v1 du livret, comme le jeu physique.</small></button></div>
+    <div class="mode m3" style="margin-top:10px">${carc ? `<button data-m="duel" aria-pressed="${cmode === 'duel'}"><b>Duel</b><small class="note">1 contre 1 façon Pokémon, 2 pilotes au stand</small></button>` : ''}<button data-m="classic" aria-pressed="${cmode === 'classic'}"><b>Convoi</b><small class="note">5 pilotes : 3 en piste, 2 au stand</small></button>
+      <button data-m="quick" aria-pressed="${cmode === 'quick'}"><b>Convoi rapide</b><small class="note">3 pilotes en piste, sans stand</small></button></div>
+    ${carc ? `<p class="note cyc">Avantage de clan en Arcade : +25 % de dégâts contre le clan suivant. ${[1, 2, 3, 4, 5, 1].map(i => `<img src="img/m${i}.webp" alt="${CLANS[i].nm}" title="${CLANS[i].nm}">`).join('<b>▶</b>')}</p>` : ''}
+    <div class="tabs" style="margin-top:10px">${Object.keys(LVL).map(k => `<button data-l="${k}" aria-pressed="${clvl === k}">${LVL[k].nm} · <small>${LVL[k].rew}</small></button>`).join('')}</div>`}
+    <h2 style="font-size:22px;margin-top:18px">Ton clan</h2>
+    <div class="tabs" style="margin-top:8px">${[1, 2, 3, 4, 5].map(i => `<button data-c="${i}" aria-pressed="${cclan === i}" ${okClan(i) ? '' : 'disabled style="opacity:.45"'} title="${R && i === R.cl ? 'Clan adverse' : miss(i) ? `Il te manque ${miss(i)} carte${miss(i) > 1 ? 's' : ''}` : ''}"><img src="img/m${i}.webp" alt="">${CLANS[i].nm} · ${R && i === R.cl ? 'adversaire' : miss(i) ? `manque ${miss(i)}` : counts[i] || 0}</button>`).join('')}</div>
+    ${cclan ? `<h2 style="font-size:22px;margin-top:18px">Ton équipe</h2><p class="note">Touche tes cartes dans l'ordre : ${cmode === 'duel' ? 'la première entre en piste, les autres attendent au stand' : cmode === 'quick' ? 'les 3 pilotes en piste' : 'les 3 premières vont en piste, les 2 suivantes au stand'}.${hasKing ? ' The King peut remplacer la Légendaire du clan.' : ''}</p>
+      <div class="slots ${need === 3 ? 'q' : ''}">${slots.map((n, i) => { const lb = cmode === 'duel' ? (i ? 'Stand ' + i : 'Piste') : i < 3 ? 'Piste ' + (i + 1) : 'Stand ' + (i - 2); return `<button class="slot" data-s="${i}">${n !== undefined ? `<img src="${img(n)}" alt=""><small>${lb}</small>` : lb}</button>`; }).join('')}</div>
+      <div class="acts"><button class="btn red" id="go" ${sel.length === need ? '' : 'disabled'}>Lancer le combat</button><button class="btn ghost" id="auto">Équipe conseillée</button></div>
+      <div class="grid">${pool.map(c => `<button class="cd ${sel.includes(c.n) ? 'sel' : ''}" data-p="${c.n}" aria-label="${esc(c.name)}"><img loading="lazy" src="${img(c.n)}" alt=""></button>`).join('')}</div>`
+      : `<p class="note" style="margin-top:12px">Il te faut au moins ${need} cartes d'un même clan${R ? ' différent du clan adverse' : ''}. Ouvre des boosters pour compléter tes clans.</p>`}
+  </section>`;
+  const M = $('#main');
+  const gr = $('#goRoute'); if (gr) gr.onclick = () => route('route');
+  const rc = $('#rCancel'); if (rc) rc.onclick = () => { pendingRoute = null; route('route'); };
+  M.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { carc = b.dataset.a === '1'; viewTactique(); });
+  M.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { clvl = b.dataset.l; viewTactique(); });
+  M.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { cmode = b.dataset.m; const nd = cmode === 'classic' ? 5 : 3; sel = (st.teams[cmode + nd + cclan] || []).filter(n => owned(n)); viewTactique(); });
+  M.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (b.disabled) return; cclan = +b.dataset.c; sel = (st.teams[tkey + cclan] || []).filter(n => owned(n)); viewTactique(); });
+  M.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const i = +b.dataset.s; if (sel[i] !== undefined) { sel.splice(i, 1); viewTactique(); } });
+  M.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    const n = +b.dataset.p; const i = sel.indexOf(n);
+    if (i >= 0) sel.splice(i, 1);
+    else if (sel.length < need) {
+      const isLeg = x => x === 0 || byId[x].rar === 'Légendaire';
+      if (isLeg(n) && sel.some(isLeg)) return toast('Une seule carte Légendaire ou Ultime par équipe.');
+      sel.push(n);
+    }
+    viewTactique();
+  });
+  const au = $('#auto'); if (au) au.onclick = () => {
+    const ps = pool.map(c => c.n); let pick = ps.filter(n => n !== 0).slice(0, need);
+    if (ps.includes(0)) { const li = pick.findIndex(x => byId[x].rar === 'Légendaire'); if (li >= 0) pick[li] = 0; else if (pick.length >= need) pick[need - 1] = 0; else pick.push(0); }
+    // les plus solides en piste, les autres au stand
+    pick.sort((a, b) => tot(byId[b]) - tot(byId[a])); sel = pick.slice(0, need); viewTactique(); };
+  const go = $('#go'); if (go) go.onclick = () => {
+    st.teams[tkey + cclan] = sel.slice(); save();
+    if (R) { pendingRoute = null; startBattle(sel.slice(), 'duel', { cl: R.cl, team: R.st.team }, { kind: 'route', arcade: true, lvl: R.st.lvl, r: R.cl, s: R.s, king: R.king }); }
+    else startBattle(sel.slice(), cmode, null, { kind: 'free', arcade: carc, lvl: clvl });
+  };
+}
+function aiTeam(playerTeam, fmt, pow = 1) {
+  const myClan = byId[playerTeam.find(n => n !== 0) || playerTeam[0]].cl;
+  const cl = rand([1, 2, 3, 4, 5].filter(x => x !== myClan));
+  const pool = CARDS.filter(c => c.cl === cl); const need = playerTeam.length;
+  const target = playerTeam.reduce((s, n) => s + tot(byId[n]), 0) * pow;
+  let best = null, bd = 1e9;
+  for (let k = 0; k < 400; k++) {
+    const t = pool.slice().sort(() => Math.random() - .5).slice(0, need);
+    const d = Math.abs(t.reduce((s, c) => s + tot(c), 0) - target);
+    if (d < bd) { bd = d; best = t; }
+  }
+  best.sort((a, b) => tot(b) - tot(a));
+  if (fmt === 'classic') { const t = best; best = [t[0], t[2], t[3], t[1], t[4]]; }
+  return { cl, team: best.map(c => c.n) };
+}
+
+/* ---------- Route des Clans ---------- */
+function routeStages(cl) {
+  const P = CARDS.filter(c => c.cl === cl), by = r => P.filter(c => c.rar === r).sort((a, b) => tot(a) - tot(b)).map(c => c.n);
+  const C = by('Commune'), R = by('Rare'), E = by('Épique'), U = by('Ultra Rare'), L = by('Légendaire');
+  return [
+    { lvl: 'balade', lv: 1, team: [C[0], C[1], C[2], R[0], R[1]] },
+    { lvl: 'balade', lv: 1, team: [C[2], R[0], R[1], R[2], R[3]] },
+    { lvl: 'run', lv: 2, team: [C[1], R[4], R[5], R[6], R[7]] },
+    { lvl: 'run', lv: 2, team: [E[1], R[7], E[0], R[6], R[5]] },
+    { lvl: 'legende', lv: 3, team: [U[0], E[5], E[4], E[3], R[7]] },
+    { lvl: 'legende', lv: 4, team: [L[0], U[1], E[5], E[4], R[6]], boss: 1 },
+  ];
+}
+function kingStage() {
+  const team = [0].concat([1, 2, 3, 4, 5].map(cl => CARDS.filter(c => c.cl === cl && c.rar === 'Ultra Rare').sort((a, b) => tot(b) - tot(a))[0].n)).slice(0, 5);
+  return { lvl: 'legende', lv: 5, team, boss: 1 };
+}
+const rKey = (cl, s) => cl + '-' + s;
+function routeStars() { let n = 0; for (const k in (st.route || {})) n += st.route[k]; return n; }
+function viewRoute() {
+  st.route = st.route || {};
+  const allBoss = [1, 2, 3, 4, 5].every(cl => st.route[rKey(cl, 5)]);
+  $('#main').innerHTML = `<section class="view"><h1 style="font-size:32px">Route des Clans</h1>
+    <p class="note">Chaque route oppose ton équipe à un clan, étape par étape, jusqu'à sa Légendaire. Chaque étape est une course en 5 épreuves face à une équipe du clan. Étoiles : 3, 4 ou 5 épreuves gagnées.</p>
+    <div class="routes">${[1, 2, 3, 4, 5].map(cl => { const S = routeStages(cl); const stars = S.reduce((a, _, i) => a + (st.route[rKey(cl, i)] || 0), 0);
+      return `<article class="rt" style="--cc:${CLANS[cl].c}"><header><img src="img/m${cl}.webp" alt=""><div><b>${esc(CLANS[cl].nm)}</b><span class="note">${esc(CLANS[cl].moto)} · ${stars} / 18 ★</span></div></header>
+      <ol class="path">${S.map((sg, i) => { const done = st.route[rKey(cl, i)] || 0; const open = i === 0 || st.route[rKey(cl, i - 1)];
+        return `<li><button class="node ${done ? 'done' : open ? 'open' : 'lock'} ${sg.boss ? 'boss' : ''}" data-r="${cl}" data-s="${i}" ${open ? '' : 'disabled'} aria-label="Étape ${i + 1}">${sg.boss ? `<img src="${img(sg.team[0])}" alt="">` : i + 1}</button><small>${done ? '★'.repeat(done) + '☆'.repeat(3 - done) : open ? LVL[sg.lvl].nm : ''}</small></li>`; }).join('')}</ol></article>`; }).join('')}
+      <article class="rt king" style="--cc:var(--gold2)"><header><img src="img/m0.webp" alt=""><div><b>Le défi du King</b><span class="note">${allBoss ? 'The King t\'attend, entouré des meilleurs Ultra Rares des 5 clans.' : 'Bats les 5 boss de clan pour le débloquer.'}</span></div></header>
+      <ol class="path"><li><button class="node boss ${st.route.king ? 'done' : allBoss ? 'open' : 'lock'}" data-k="1" ${allBoss ? '' : 'disabled'}><img src="${img(0)}" alt=""></button><small>${st.route.king ? '★'.repeat(st.route.king) + '☆'.repeat(3 - st.route.king) : ''}</small></li></ol></article>
+    </div></section>`;
+  $('#main').querySelectorAll('[data-r]').forEach(b => b.onclick = () => stageModal(+b.dataset.r, +b.dataset.s));
+  const k = $('#main').querySelector('[data-k]'); if (k) k.onclick = () => stageModal(0, 0, true);
+}
+function stageModal(cl, s, king) {
+  const sg = king ? kingStage() : routeStages(cl)[s]; const key = king ? 'king' : rKey(cl, s);
+  const done = (st.route || {})[key] || 0;
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr"><div class="info">
+    <h2>${king ? 'Le défi du King' : `Étape ${s + 1}${sg.boss ? ' · Boss' : ''}`}</h2><div class="sub">${king ? 'Équipe toutes clans' : 'Clan ' + esc(CLANS[cl].nm)} · 5 épreuves · pilotes niveau ${sg.lv} · ordinateur ${LVL[sg.lvl].nm}</div>
+    <div class="slots ${sg.team.length === 3 ? 'q' : ''}">${sg.team.map(n => `<div class="slot"><img src="${img(n)}" alt="${esc(byId[n].name)}"></div>`).join('')}</div>
+    <ul class="stars"><li class="${done >= 1 ? 'on' : ''}">★ Gagner 3 épreuves</li><li class="${done >= 2 ? 'on' : ''}">★ Gagner 4 épreuves</li><li class="${done >= 3 ? 'on' : ''}">★ Gagner les 5 épreuves</li></ul>
+    <p class="note">${done ? 'Chaque nouvelle étoile : +10 points.' : `Première victoire : ${king ? '+5 boosters' : sg.boss ? '+2 boosters' : s === 2 ? '+1 booster' : '+20 points'}, puis +10 points par étoile.`}</p>
+    <div class="acts"><button class="btn red" id="sgGo">Choisir mon équipe</button><button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
+  document.body.appendChild(m);
+  m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+  $('#sgGo', m).onclick = () => { m.remove(); pendingRoute = { cl: king ? 0 : cl, s: king ? 5 : s, st: sg, king }; cclan = 0; route('combat'); };
+}
+
+/* ---------- missions du jour et niveau de pilote ---------- */
+const MISS = [
+  { id: 'win2', t: 'Gagne 2 courses', k: 'win', n: 2 },
+  { id: 'pack1', t: 'Ouvre 1 booster', k: 'pack', n: 1 },
+  { id: 'upg1', t: 'Fais monter une carte de niveau', k: 'upg', n: 1 },
+  { id: 'man8', t: 'Gagne 8 épreuves', k: 'manche', n: 8 },
+  { id: 'route1', t: 'Gagne une étape de la Route des Clans', k: 'route', n: 1 },
+  { id: 'sweep1', t: 'Gagne les 5 épreuves d\'une course', k: 'sweep', n: 1 },
+  { id: 'big1', t: 'Gagne une épreuve avec plus d\'une seconde d\'avance', k: 'big', n: 1 },
+  { id: 'fight3', t: 'Fais 3 courses', k: 'fight', n: 3 },
+];
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function daily() {
+  const d = today();
+  if (!st.daily || st.daily.d !== d || !Array.isArray(st.daily.ids) || st.daily.ids.some(id => !MISS.find(m => m.id === id))) {
+    let seed = [...d].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7);
+    const ids = MISS.map(m => m.id).sort(() => { seed = seed * 1103515245 + 12345 >>> 0; return (seed % 3) - 1; }).slice(0, 3);
+    st.daily = { d, ids, p: {}, got: {}, bonus: 0 };
+  }
+  return st.daily;
+}
+function track(k, n = 1) {
+  const D = daily(); for (const id of D.ids) { const m = MISS.find(x => x.id === id); if (m && m.k === k) D.p[id] = Math.min(m.n, (D.p[id] || 0) + n); }
+}
+const lvlOf = xp => 1 + Math.floor(Math.sqrt((xp || 0) / 60));
+function addXp(n) { const before = lvlOf(st.xp); st.xp = (st.xp || 0) + n; const after = lvlOf(st.xp); if (after > before) { st.bonus += after - before; setTimeout(() => toast(`Niveau de pilote ${after} ! +1 booster`), 400); } }
+function missionsHTML() {
+  const D = daily(); const all = D.ids.every(id => D.got[id]);
+  const lv = lvlOf(st.xp), cur = 60 * (lv - 1) ** 2, nxt = 60 * lv ** 2;
+  return `<div class="tiles" style="margin-top:0"><div class="tile"><b>Niveau ${lv}</b><span>Pilote · ${st.xp || 0} XP</span><div class="bar"><i style="width:${Math.round(((st.xp || 0) - cur) / (nxt - cur) * 100)}%"></i></div><span>${nxt - (st.xp || 0)} XP avant le niveau ${lv + 1} (+1 booster)</span></div></div>
+  <div class="miss">${D.ids.map(id => { const m = MISS.find(x => x.id === id); const p = D.p[id] || 0; const ok = p >= m.n;
+    return `<div class="mi ${D.got[id] ? 'got' : ''}"><div><b>${esc(m.t)}</b><div class="bar"><i style="width:${p / m.n * 100}%"></i></div><small>${p} / ${m.n}</small></div>${D.got[id] ? '<span class="chip">Reçu</span>' : `<button class="btn ${ok ? '' : 'ghost'}" data-claim="${id}" ${ok ? '' : 'disabled'}>+15 pts · +30 XP</button>`}</div>`; }).join('')}
+    <div class="mi"><div><b>Les 3 missions du jour</b><small>Bonus : 1 booster</small></div>${D.bonus ? '<span class="chip">Reçu</span>' : `<button class="btn ${all ? '' : 'ghost'}" data-claim="all" ${all ? '' : 'disabled'}>+1 booster</button>`}</div></div>`;
+}
+function bindMissions(rootEl) {
+  rootEl.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => {
+    const D = daily();
+    if (b.dataset.claim === 'all') { D.bonus = 1; st.bonus++; toast('+1 booster'); }
+    else { D.got[b.dataset.claim] = 1; st.points += 15; addXp(30); toast('+15 points · +30 XP'); }
+    save(); route(view);
+  });
+}
+
+/* ---------- sons (créés par l'appli) ---------- */
+let AC = null, NB = null, MG = null;
+const sndOn = () => st && st.sound !== 0;
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); MG = AC.createGain(); MG.gain.value = 0.55; const cp = AC.createDynamicsCompressor(); MG.connect(cp).connect(AC.destination); } catch (e) { return null; } }
+  if (AC.state === 'suspended') AC.resume().catch(() => {}); return AC;
+}
+function tone(type, f0, f1, dur, vol, dl = 0) {
+  const a = AC, t = a.currentTime + dl, o = a.createOscillator(), g = a.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(MG); o.start(t); o.stop(t + dur + 0.05);
+}
+function noise(dur, vol, f0, f1, dl = 0) {
+  const a = AC, t = a.currentTime + dl;
+  if (!NB) { NB = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const sr = a.createBufferSource(); sr.buffer = NB; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = a.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  sr.connect(f).connect(g).connect(MG); sr.start(t); sr.stop(t + dur + 0.05);
+}
+const SFX = {
+  rev() { tone('sawtooth', 50, 150, 0.35, 0.2); tone('sawtooth', 150, 85, 0.45, 0.16, 0.33); tone('square', 100, 300, 0.33, 0.05); noise(0.7, 0.08, 200, 120); },
+  swish() { noise(0.16, 0.25, 700, 3200); },
+  hit() { noise(0.12, 0.5, 1800, 350); tone('sine', 150, 50, 0.16, 0.45); },
+  crit() { noise(0.28, 0.65, 3200, 300); tone('square', 240, 60, 0.3, 0.22); tone('sine', 95, 38, 0.4, 0.55); },
+  ko() { tone('sawtooth', 320, 40, 0.85, 0.18); noise(0.55, 0.25, 900, 90, 0.1); },
+  heal() { [660, 880, 1320].forEach((f, i) => tone('sine', f, f, 0.2, 0.12, i * 0.08)); },
+  miss() { noise(0.22, 0.18, 2800, 6500); },
+  ab() { noise(0.55, 0.32, 300, 4200); tone('sawtooth', 70, 260, 0.55, 0.12); },
+  nitro() { tone('sawtooth', 90, 760, 0.5, 0.16); noise(0.45, 0.22, 500, 6500); },
+  tear() { noise(0.38, 0.45, 1100, 5200); },
+  flip() { noise(0.05, 0.3, 4200, 1800); },
+  rare() { [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.28, 0.12, i * 0.07)); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, 0.24, 0.09, i * 0.13)); },
+  lose() { [392, 330, 262].forEach((f, i) => tone('triangle', f, f * 0.97, 0.38, 0.12, i * 0.2)); },
+};
+function sfx(k) { if (!sndOn() || !ac()) return; try { SFX[k](); } catch (e) {} }
+
+/* ---------- Combat : arène 2.5D ---------- */
+let B = null, waitInput = null, pend = null, CTX = null, nodes = new Map(), BS = { ab: 0, nitro: 0, crit: 0 };
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const spd = () => st.speed || 1;
+const pause = ms => sleep(ms / spd());
+const anim = (el, kf, ms, o = {}) => (!el || RM) ? Promise.resolve() : el.animate(kf, Object.assign({ duration: ms / spd(), easing: 'cubic-bezier(.3,.7,.3,1)' }, o)).finished.catch(() => {});
+async function startBattle(team, fmt, opp, ctx) {
+  const quick = fmt === 'quick', duel = fmt === 'duel';
+  CTX = ctx || { kind: 'free', arcade: true, lvl: 'run' };
+  const L = LVL[CTX.lvl || 'run'];
+  const ai = opp || aiTeam(team, fmt, L.pow);
+  B = new Battle(byId, team, ai.team, { quick, duel, arcade: CTX.arcade, aiNoise: L.noise, aiAb: L.ab }); B.fmt = fmt;
+  B.oppCl = ai.cl; nodes = new Map(); BS = { ab: 0, nitro: 0, crit: 0 };
+  T = null;
+  if (CTX.kind === 'tuto') { B.tuto = true; for (const f of B.side[1].all) f.hp = 35; T = { gate: null, seen: new Set(), n: 0 }; }
+  const ar = document.createElement('div'); ar.className = 'arena' + (duel ? ' duel' : ''); ar.id = 'arena';
+  ar.style.setProperty('--cc', ai.cl ? CLANS[ai.cl].c : 'var(--gold)');
+  ar.innerHTML = `<div class="abar"><b class="slab" style="color:var(--gold2)">Tour <span id="tn">1</span><small style="font-family:'Barlow Condensed';color:var(--mute)"> / 20</small></b>
+      <span class="chip mchip">${CTX.arcade ? 'Arcade' : 'Officiel'}${CTX.lvl ? ' · ' + LVL[CTX.lvl].nm : ''}</span><span class="sp"></span>
+      <button class="chip" id="spdB" style="min-height:40px" aria-pressed="${spd() > 1}">×${spd() > 1 ? 2 : 1}</button><button class="chip" id="logB" style="min-height:40px">Journal</button><button class="chip" id="quit" style="min-height:40px">Abandonner</button></div>
+    <div class="stage3" id="stage"><div class="floor"></div><div class="nitro foe" id="n1" ${CTX.arcade ? '' : 'hidden'}><b class="tr"><i></i></b></div>
+      <div class="plates foe" id="p1"></div><div class="bench foe" id="b1"></div><div class="frow back" id="r1"></div><div class="frow front" id="r0"></div><div class="plates me" id="p0"></div><div class="fxl" id="fxl"></div></div>
+    <div class="mid"><div class="ord" id="ord"></div><div class="lg1" id="lg1"></div></div>
+    <div class="hud"><div class="hudtop"><div class="bench" id="b0"></div><div class="nitro" id="n0" ${CTX.arcade ? '' : 'hidden'}><span>Nitro</span><b class="tr"><i></i></b></div></div><div class="panel" id="panel"></div></div>`;
+  document.body.appendChild(ar);
+  $('#quit').onclick = () => { if ($('#quit').dataset.c) { coachOff(); if (B.tuto) { $('#arena').remove(); B = null; T = null; route('garage'); return; } B.over = true; B.winner = 1; B.say('Abandon.', 'end'); finish(); } else { $('#quit').dataset.c = 1; $('#quit').textContent = 'Confirmer l\'abandon'; } };
+  $('#logB').onclick = showLog;
+  $('#spdB').onclick = () => { st.speed = spd() > 1 ? 1 : 2; save(); $('#spdB').textContent = '×' + st.speed; $('#spdB').setAttribute('aria-pressed', st.speed > 1); };
+  const splash = document.createElement('div'); splash.className = 'end vs';
+  splash.innerHTML = `<div class="vsin"><img src="img/m${ai.cl || 0}.webp" alt=""><h2 style="font-size:clamp(30px,7vw,48px)">${ai.cl ? `Clan ${pad(ai.cl)}<br>${esc(CLANS[ai.cl].nm)}` : 'The King'}</h2><p class="note">${CTX.kind === 'tuto' ? 'Combat d\'entraînement' : CTX.kind === 'route' ? 'Route des Clans' : 'L\'ordinateur relève le défi'}</p></div>`;
+  ar.appendChild(splash); render(); sfx('rev'); await sleep(1500); splash.remove();
+  if (T) await tutoStart();
+  loop();
+}
+function fxChips(f) {
+  const out = []; for (const x of f.fx) { if (x.delay || !x.lbl) continue; out.push(`<i class="${x.neg ? 'n' : ''}">${esc(x.lbl)}</i>`); }
+  return out.slice(0, 2).join('') + (out.length > 2 ? `<i>+${out.length - 2}</i>` : '');
+}
+function makeNode(f) {
+  const el = document.createElement('div'); el.className = 'ft'; el.dataset.u = f.uid;
+  const pl = document.createElement('div'); pl.className = 'plate'; pl.dataset.u = f.uid;
+  pl.innerHTML = '<div class="nm"><b></b><span></span></div><div class="hp"><i></i></div><div class="fxs"></div>'; el._pl = pl;
+  pl.addEventListener('click', e => onFtClick({ currentTarget: el }));
+  el.innerHTML = `
+    <div class="spr"><div class="pad"></div><div class="mir"><img src="img/s/${pad(f.c.n)}.webp" alt="${esc(f.c.name)}" draggable="false" style="animation-delay:-${(f.uid * 0.37) % 2.4}s"></div><span class="cdb"></span></div>`;
+  let lp = 0;
+  el.addEventListener('pointerdown', () => { lp = setTimeout(() => { lp = -1; fighterInfo(B.find(+el.dataset.u)); }, 480); });
+  el.addEventListener('pointerup', () => { if (lp > 0) clearTimeout(lp); });
+  el.addEventListener('pointerleave', () => { if (lp > 0) clearTimeout(lp); });
+  el.addEventListener('click', e => { if (lp === -1) { lp = 0; return; } onFtClick(e); });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  return el;
+}
+function upd(el, f) {
+  const max = B.maxHp, p = Math.round(f.hp / max * 100);
+  const P = el._pl;
+  P.querySelector('.nm b').textContent = f.c.name; P.querySelector('.nm span').textContent = f.hp;
+  const hp = P.querySelector('.hp'); hp.className = 'hp ' + (p <= 30 ? 'low' : p <= 60 ? 'mid' : ''); hp.firstChild.style.width = p + '%';
+  P.querySelector('.fxs').innerHTML = fxChips(f);
+  const ab = AB[f.c.n]; const cd = el.querySelector('.cdb'); cd.className = 'cdb'; cd.textContent = '';
+  if (ab && !ab.passive && !f.ko) { const s = B.abilityState(f); if (s.ok) { cd.textContent = 'Cap. prête'; cd.classList.add('ok'); } else if (f.cd > 0) cd.textContent = 'Cap. ' + f.cd; else if (ab.once && f.once.ab) cd.textContent = 'Cap. utilisée'; }
+  el.classList.toggle('ko', f.ko); el.classList.toggle('act', B.cur === f); P.classList.toggle('ko', f.ko); P.classList.toggle('act', B.cur === f);
+}
+function render() {
+  if (!B || !$('#arena')) return;
+  $('#tn').textContent = Math.max(1, B.turn);
+  for (const s of [0, 1]) {
+    const row = $('#r' + s); const want = B.side[s].track;
+    const strip = $('#p' + s);
+    want.forEach((f, i) => { let el = nodes.get(f.uid); if (!el) { el = makeNode(f); nodes.set(f.uid, el); } if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null); if (strip.children[i] !== el._pl) strip.insertBefore(el._pl, strip.children[i] || null); upd(el, f); });
+    while (row.children.length > want.length) row.lastChild.remove();
+    while (strip.children.length > want.length) strip.lastChild.remove();
+    const bn = B.side[s].all.filter(f => !B.side[s].track.includes(f));
+    $('#b' + s).innerHTML = B.quick ? '' : `<small>${s ? 'Stand' : 'Stand'}</small>${bn.map(f => `<img class="${f.ko ? 'ko' : ''}" src="${img(f.c.n)}" alt="${esc(f.c.name)}" title="${esc(f.c.name)} · ${f.hp} PV">`).join('') || '<small>vide</small>'}`;
+  }
+  for (const s of [0, 1]) { const n = $('#n' + s); if (n) { n.querySelector('i').style.width = B.nitro[s] + '%'; n.classList.toggle('full', B.nitro[s] >= 100); } }
+  const q = [B.cur].concat(B.queue).filter(f => f && !f.ko);
+  $('#ord').innerHTML = q.length ? '<small class="note">Ordre</small>' + q.map((f, i) => `<img class="${i === 0 && B.cur ? 'now' : ''}" src="${img(f.c.n)}" alt="${esc(f.c.name)}" title="${esc(f.c.name)}" style="--c:${f.side ? '#ff5a5f' : 'var(--good)'}">`).join('') : '';
+  $('#lg1').innerHTML = B.log.filter(x => x.k !== 'turn').slice(-2).map(x => `<div>${esc(x.txt)}</div>`).join('');
+}
+const sprOf = f => { const el = nodes.get(f.uid); return el && el.querySelector('.spr'); };
+async function lunge(a, t) {
+  const A = sprOf(a), Tg = t && sprOf(t); if (!A || !Tg) return;
+  sfx('swish'); const ra = A.getBoundingClientRect(), rt = Tg.getBoundingClientRect();
+  const dx = (rt.left + rt.width / 2 - ra.left - ra.width / 2) * 0.55, dy = (rt.top + rt.height / 2 - ra.top - ra.height / 2) * 0.55;
+  await anim(A, [{ transform: 'none' }, { transform: `translate(${-dx * 0.08}px,${-dy * 0.08}px) scale(.96)` }, { transform: `translate(${dx}px,${dy}px) scale(1.08)` }], 330);
+  A._back = () => anim(A, [{ transform: `translate(${dx}px,${dy}px) scale(1.08)` }, { transform: 'none' }], 280);
+}
+async function cutIn(f) {
+  const c = document.createElement('div'); c.className = 'cutin ' + (f.side ? 'foe' : '');
+  c.style.setProperty('--cc', CLANS[f.c.cl] ? CLANS[f.c.cl].c : 'var(--gold2)');
+  c.innerHTML = `<div class="band"><img src="img/s/${pad(f.c.n)}.webp" alt=""><div><small>${esc(f.c.name)}</small><b>${esc(f.c.ab)}</b></div></div>`;
+  $('#arena').appendChild(c); sfx('ab'); setTimeout(() => sfx('rev'), 120); await pause(950); c.classList.add('out'); await pause(220); c.remove();
+}
+function flush() {
+  const evs = B.ev.splice(0); const jobs = [];
+  if (T) for (const e of evs) { const f = B.find(e.uid); if (e.type === 'crit') T.ev = T.ev || 'crit'; if (e.type === 'ko' && f) T.ko = f; if (e.type === 'fx' && e.val) T.fx = 1; }
+  for (const e of evs) {
+    const f = B.find(e.uid); const el = nodes.get(e.uid); if (!el || !f) continue;
+    const sp = el.querySelector('.spr');
+    if ({ dmg: 1, crit: 1, ko: 1, heal: 1, miss: 1 }[e.type]) sfx(e.type === 'dmg' ? 'hit' : e.type);
+    if (e.type === 'crit' && f.side === 1) track('crit');
+    if (e.type === 'dmg' || e.type === 'crit') { jobs.push(anim(sp, [{ transform: 'none', filter: 'none' }, { transform: 'translateX(-9px) rotate(-3deg)', filter: 'brightness(2) sepia(1) hue-rotate(-40deg) saturate(5)' }, { transform: 'translateX(7px)' }, { transform: 'none', filter: 'none' }], 380));
+      if (e.type === 'crit') { const s = $('#stage'); jobs.push(anim(s, [{ transform: 'none' }, { transform: 'translate(4px,-3px)' }, { transform: 'translate(-4px,2px)' }, { transform: 'none' }], 260)); } }
+    if (e.type === 'heal') jobs.push(anim(sp, [{ filter: 'none' }, { filter: 'drop-shadow(0 0 18px #5fd38a) brightness(1.3)' }, { filter: 'none' }], 600));
+    if (e.type === 'ko') { el.classList.add('falling'); jobs.push(anim(sp, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(10%) rotate(-18deg)', opacity: .9, offset: .4 }, { transform: 'translateY(40%) rotate(-35deg) scale(.8)', opacity: 0 }], 750, { fill: 'forwards' }));
+      if (navigator.vibrate) try { navigator.vibrate(60); } catch (x) {} }
+    if (e.type === 'fx' || e.type === 'ko') continue;
+    const p = document.createElement('span'); p.className = 'pop ' + (e.type === 'ab' ? 'ab' : e.type);
+    p.textContent = e.type === 'heal' ? '+' + e.val : e.type === 'miss' || e.type === 'ab' ? e.val : '−' + e.val;
+    el.appendChild(p); setTimeout(() => p.remove(), 1150 / spd());
+  }
+  return Promise.all(jobs);
+}
+async function doAct(f, a) {
+  const t = a.t ? B.find(a.t) : null;
+  if (a.nitro) { sfx('nitro'); if (f.side === 0) { BS.nitro++; track('nitro'); } const n = $('#n' + f.side); anim(n, [{ filter: 'none' }, { filter: 'brightness(2.2)' }, { filter: 'none' }], 500); }
+  if (a.type === 'ability') { if (f.side === 0) { BS.ab++; track('ab'); } await cutIn(f); }
+  const tgt = a.type === 'basic' ? t : (a.type === 'ability' && AB[f.c.n].attack && AB[f.c.n].tg === 'enemy' ? t : null);
+  if (tgt) await lunge(f, tgt);
+  B.act(f, a);
+  const A = sprOf(f); const back = A && A._back; if (A) A._back = null;
+  await Promise.all([flush(), back ? back() : null]);
+  render();
+}
+async function loop() {
+  while (B && !B.over) {
+    B.startTurn(); render(); await pause(300);
+    let f;
+    while ((f = B.next()) && !B.over) {
+      render(); await flush();
+      if (f.side === 1) { await pause(550); await doAct(f, T ? tutoAI(f) : B.aiChoose(f)); }
+      else { if (T) await tutoTurn(f); const a = await askPlayer(f); if (!B || B.over) break; await doAct(f, a); }
+      B.cur = null; render(); await pause(f.side === 1 ? 420 : 300);
+      if (T && f.side === 0) await tutoAfter(f);
+      if (T) await tutoEvents();
+    }
+    render(); await flush();
+    if (!B || B.over) break;
+    B.endTurn(); render(); await flush(); if (T) await tutoEvents();
+    while (B.needReplace && B.needReplace.length) await askReplace(B.needReplace[0]);
+    await pause(250);
+  }
+  if (B) finish();
+}
+/* choix du joueur */
+function askPlayer(f) { return new Promise(res => { waitInput = res; pend = { f, mode: null, nitro: null }; drawPanel(); }); }
+function drawPanel() {
+  const { f } = pend; const P = $('#panel');
+  const ab = AB[f.c.n]; const canB = B.canBasic(f) && B.basicTargets(f).length;
+  let s = B.abilityState(f);
+  if (pend.nitro === 'reload') { const sv = f.cd; f.cd = 0; s = B.abilityState(f); f.cd = sv; }
+  const nit = B.canNitro(0), sw = B.canSwap(f);
+  P.innerHTML = `<div class="who"><img src="${img(f.c.n)}" alt=""> À <b>${esc(f.c.name)}</b> de jouer${pend.mode ? ' · choisis une cible' : canB ? ' · touche un adversaire pour attaquer' : ''}</div>
+    <div class="opts">
+    <button class="op ${pend.mode === 'basic' ? 'on' : ''}" id="oB" ${canB ? '' : 'disabled'}><b>Attaque${pend.nitro === 'turbo' ? ' Turbo ×2' : ''}</b><small>${canB ? 'Dégâts selon Puissance et Défense' : 'Interdite ce tour'}</small></button>
+    <button class="op abl ${pend.mode === 'ab' || pend.mode === 'ab2' ? 'on' : ''}" id="oA" ${s.ok ? '' : 'disabled'}><b>${esc(f.c.ab)}</b><small>${s.ok ? esc(f.c.txt) : esc(s.why)}</small></button>
+    ${nit ? `<button class="op nit ${pend.nitro ? 'on' : ''}" id="oN"><b>Nitro${pend.nitro ? ' : ' + (pend.nitro === 'turbo' ? 'Turbo' : 'Recharge') : ''}</b><small>${pend.nitro ? 'Touche encore pour changer' : 'Jauge pleine ! Turbo ×2 ou recharge'}</small></button>` : ''}
+    ${sw ? `<button class="op" id="oS"><b>Stand</b><small>Faire entrer un pilote du stand</small></button>` : ''}
+    <button class="op" id="oP"><b>Passer</b><small>${f.c.n === 43 ? 'Temps Mort : récupère des PV' : 'Ne rien faire'}</small></button></div>`;
+  if (T && T.gate) { if (T.gate !== 'basic') $('#oB').disabled = true; if (T.gate !== 'ability') $('#oA').disabled = true; $('#oP').disabled = true; }
+  $('#oB').onclick = () => { pend.mode = 'basic'; drawPanel(); if (T && T.gate === 'basic') coach({ el: '#r1', text: 'Touche un adversaire. Le chiffre ≈ indique les dégâts prévus : 10 + (Puissance − Défense) ÷ 5, jamais moins de 5. Astuce : la prochaine fois, touche directement l\'adversaire.', wait: 1 }); };
+  $('#oA').onclick = () => {
+    if (ab.tg === 'none') return done({ type: 'ability' });
+    if ((ab.tg === 'ally' || ab.tg === 'ally+enemy') && B.abilityTargets(f).some(x => !nodes.has(x.uid) || !B.side[x.side].track.includes(x))) return allyPick(f, ab);
+    pend.mode = 'ab'; drawPanel();
+    if (T && T.gate === 'ability') coach({ el: ab.tg === 'enemy' ? '#r1' : '#r0', text: ab.tg === 'enemy' ? 'Touche l\'adversaire visé par la capacité.' : 'Touche l\'allié qui en profite.', wait: 1 });
+  };
+  const oN = $('#oN'); if (oN) oN.onclick = () => { const can = ab && !ab.passive && f.cd > 0 && !(ab.once && f.once.ab);
+    pend.nitro = !pend.nitro ? (can ? 'reload' : 'turbo') : pend.nitro === 'reload' ? 'turbo' : pend.nitro === 'turbo' && can ? null : null; pend.mode = null; drawPanel(); };
+  const oS = $('#oS'); if (oS) oS.onclick = () => benchPick(f);
+  $('#oP').onclick = () => done({ type: 'pass' });
+  reMark();
+}
+function allyPick(f, ab) {
+  const list = B.abilityTargets(f); const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div style="display:grid;gap:14px;justify-items:center;text-align:center"><h2 style="color:var(--gold2)">${esc(f.c.ab)}</h2><p class="note">Choisis le coéquipier qui ${ab.tg === 'ally+enemy' ? 'attaque' : 'en profite'}.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">${list.map(x => `<button class="cd" data-a="${x.uid}" style="width:150px"><img src="${img(x.c.n, 1)}" alt="${esc(x.c.name)}"><span class="qty">${x.hp} PV</span></button>`).join('')}</div><button class="btn ghost" id="cls">Annuler</button></div>`;
+  document.body.appendChild(m); $('#cls', m).onclick = () => m.remove();
+  m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { m.remove(); const u = +b.dataset.a; coachOff();
+    if (ab.tg === 'ally') return done({ type: 'ability', t: u, nitro: pend.nitro === 'reload' ? 'reload' : undefined });
+    pend.t = u; pend.mode = 'ab2'; reMark(); $('.who').textContent = `Choisis l'adversaire que ${B.find(u).c.name} attaque`; });
+}
+function benchPick(f) {
+  const S = B.side[0]; const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div style="display:grid;gap:14px;justify-items:center;text-align:center"><h2 style="color:var(--gold2)">Qui entre en piste ?</h2><p class="note">${esc(f.c.name)} rentre au stand (ses malus disparaissent). Le remplaçant jouera au prochain tour.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">${S.bench.map((x, i) => x.ko ? '' : `<button class="cd" data-b="${i}" style="width:150px"><img src="${img(x.c.n, 1)}" alt="${esc(x.c.name)}"><span class="qty">${x.hp} PV</span></button>`).join('')}</div><button class="btn ghost" id="cls">Annuler</button></div>`;
+  document.body.appendChild(m);
+  $('#cls', m).onclick = () => m.remove();
+  m.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { m.remove(); done({ type: 'swap', b: +b.dataset.b }); });
+}
+function reMark() {
+  if (!pend) return; const { f } = pend; const ab = AB[f.c.n];
+  let list = [], cls = 'tg', est = false;
+  if (pend.mode === 'ab') { list = B.abilityTargets(f); cls = ab.tg === 'enemy' ? 'tg' : 'tga'; }
+  else if (pend.mode === 'ab2') list = B.basicTargets(B.find(pend.t)).filter(x => x.side !== f.side);
+  else if (B.canBasic(f) && !(T && T.gate === 'ability')) { list = B.basicTargets(f); est = true; }
+  markTargets(list, cls, est);
+}
+function markTargets(list, cls, est) {
+  nodes.forEach(el => { el.classList.remove('tg', 'tga'); el._pl.classList.remove('tg', 'tga'); const e = el.querySelector('.est'); if (e) e.remove(); });
+  for (const t of list) { const el = nodes.get(t.uid); if (!el) continue; el.classList.add(cls); el._pl.classList.add(cls);
+    if (est) { let d = Math.round(B.basicDmg(pend.f, t) * (pend.nitro === 'turbo' ? 2 : 1)); const x = document.createElement('div'); x.className = 'est' + (d >= t.hp ? ' kill' : ''); x.textContent = (d >= t.hp ? 'K.-O. ≈' + d : '≈' + d) + (B.adv(pend.f, t) ? ' ▲' : ''); el.querySelector('.spr').appendChild(x); } }
+}
+function onFtClick(e) {
+  const el = e.currentTarget; const u = +el.dataset.u;
+  if (pend && (el.classList.contains('tg') || el.classList.contains('tga'))) {
+    const f = pend.f, ab = AB[f.c.n], nz = pend.nitro;
+    if (!pend.mode || pend.mode === 'basic') return done({ type: 'basic', t: u, nitro: nz === 'turbo' ? 'turbo' : undefined });
+    if (pend.mode === 'ab' && ab.tg === 'ally+enemy') { pend.t = u; pend.mode = 'ab2'; reMark(); $('.who').textContent = `Choisis l'adversaire que ${B.find(u).c.name} attaque`; return; }
+    if (pend.mode === 'ab') return done({ type: 'ability', t: u, nitro: nz === 'reload' ? 'reload' : undefined });
+    if (pend.mode === 'ab2') return done({ type: 'ability', t: pend.t, t2: u, nitro: nz === 'reload' ? 'reload' : undefined });
+  }
+  const f = B.find(u); if (f) fighterInfo(f);
+}
+function done(a) {
+  if (pend && pend.nitro && !a.nitro && a.type === 'ability' && pend.nitro === 'reload') a.nitro = 'reload';
+  const r = waitInput; waitInput = null; pend = null; $('#panel').innerHTML = ''; nodes.forEach(el => { el.classList.remove('tg', 'tga'); el._pl.classList.remove('tg', 'tga'); const x = el.querySelector('.est'); if (x) x.remove(); }); if (r) r(a);
+}
+function fighterInfo(f) {
+  if (!f) return;
+  const m = document.createElement('div'); m.className = 'modal';
+  const sv = k => { const v = B.stat(f, k); return `<div><b style="color:${v > f.c[k] ? 'var(--good)' : v < f.c[k] ? 'var(--bad)' : 'inherit'}">${v}</b>${SN[k]}</div>`; };
+  m.innerHTML = `<div class="box"><img src="${img(f.c.n, 1)}" alt="${esc(f.c.name)}" style="width:100%;border-radius:12px"><div class="info"><h2>${esc(f.c.name)}</h2><div class="sub">${f.hp} / ${B.maxHp} PV · ${f.side ? 'adversaire' : 'ton équipe'}</div>
+    <div class="stats">${['P', 'V', 'D', 'I', 'M'].map(sv).join('')}</div><div class="abx"><b>${esc(f.c.ab)}</b><br>${esc(f.c.txt)}</div>
+    <p class="note">${f.fx.filter(x => x.lbl).map(x => esc(x.lbl) + (x.delay ? ' (au prochain tour)' : x.t !== Infinity ? ` · ${x.t} tour${x.t > 1 ? 's' : ''}` : '')).join(' · ') || 'Aucun effet en cours.'}</p>
+    <div class="acts"><button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
+  document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+}
+function askReplace(slot) {
+  return new Promise(res => {
+    const S = B.side[0]; const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div style="display:grid;gap:14px;justify-items:center;text-align:center"><h2 style="color:var(--gold2)">Qui entre en piste ?</h2><p class="note">${esc(S.track[slot].c.name)} est K.-O. Choisis un pilote du stand.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">${S.bench.map((f, i) => `<button class="cd" data-b="${i}" style="width:150px"><img src="${img(f.c.n, 1)}" alt="${esc(f.c.name)}"><span class="qty">${f.hp} PV</span></button>`).join('')}</div></div>`;
+    document.body.appendChild(m);
+    m.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { B.replace(0, slot, +b.dataset.b); m.remove(); render(); res(); });
+  });
+}
+function showLog() {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div style="width:min(100%,640px)"><h2 style="color:var(--gold2)">Journal du combat</h2><div class="loglist">${B.log.map(x => `<div class="${x.k}">${esc(x.txt)}</div>`).join('')}</div><div class="acts"><button class="btn ghost" id="cls">Fermer</button></div></div>`;
+  document.body.appendChild(m); const ll = $('.loglist', m); ll.scrollTop = ll.scrollHeight;
+  m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+}
+function finish() {
+  const w = B.winner; const ar = $('#arena'); if (!ar || ar.dataset.fin) return; ar.dataset.fin = 1;
+  if (waitInput) done({ type: 'pass' });
+  coachOff();
+  const koFoe = B.side[1].all.filter(f => f.ko).length, koMine = B.side[0].all.filter(f => f.ko).length;
+  const rew = []; let starsTxt = '';
+  if (CTX.kind !== 'tuto') { track('fight'); track('ko', koFoe); }
+  if (B.tuto) { const first = !st.tuto; st.tuto = 1; if (first) st.bonus++; rew.push(first ? 'Tutoriel terminé · +1 booster offert' : 'Tutoriel terminé'); }
+  else if (CTX.kind === 'route') {
+    st.route = st.route || {}; const key = CTX.king ? 'king' : rKey(CTX.r, CTX.s); const sg = CTX.king ? kingStage() : routeStages(CTX.r)[CTX.s];
+    const stars = w === 0 ? 1 + (koMine === 0 ? 1 : 0) + (B.turn <= sg.turns ? 1 : 0) : 0;
+    const old = st.route[key] || 0;
+    if (w === 0) { st.stats.w++; track('win'); track('route'); } else st.stats.l++;
+    if (stars > old) {
+      if (!old) { const bo = CTX.king ? 5 : sg.boss ? 2 : CTX.s === 2 ? 1 : 0; if (bo) { st.bonus += bo; rew.push(`+${bo} booster${bo > 1 ? 's' : ''}`); } else { st.points += 20; rew.push('+20 points'); } }
+      st.points += 10 * (stars - old); rew.push(`+${10 * (stars - old)} points d'étoiles`); st.route[key] = stars;
+    }
+    starsTxt = `<div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 250}ms">★</span>`).join('')}</div>`;
+    addXp(w === 0 ? 40 + stars * 10 : 15); rew.push(`+${w === 0 ? 40 + stars * 10 : 15} XP`);
+  } else {
+    const L = CTX.lvl || 'run';
+    if (w === 0) { st.stats.w++; track('win'); if (L === 'balade') st.points += 10; else { st.bonus++; st.points += L === 'legende' ? 40 : 20; } rew.push(LVL[L].rew); }
+    else if (w === 1) { st.stats.l++; st.points += 5; rew.push('+5 points'); }
+    else { st.stats.d++; st.points += 10; rew.push('+10 points'); }
+    const xp = w === 0 ? (L === 'legende' ? 60 : L === 'run' ? 40 : 20) : 15; addXp(xp); rew.push(`+${xp} XP`);
+  }
+  save(); hdr(); sfx(w === 0 ? 'win' : 'lose');
+  const lastEnd = B.log.filter(x => x.k === 'end').map(x => x.txt).join(' ');
+  const e = document.createElement('div'); e.className = 'end' + (w === 1 ? ' lose' : '');
+  e.innerHTML = `<div style="display:grid;gap:14px;justify-items:center"><h2>${w === 0 ? 'Victoire !' : w === 1 ? 'Défaite' : 'Match nul'}</h2>${starsTxt}<p class="note">${esc(lastEnd)} · ${B.turn} tour${B.turn > 1 ? 's' : ''} · ${koFoe} K.-O. infligé${koFoe > 1 ? 's' : ''}</p>
+    <p style="font-weight:800;color:var(--gold2);font-size:20px">${rew.map(esc).join(' · ')}</p>
+    <div class="acts" style="justify-content:center">${B.tuto ? '<button class="btn" id="eT">Continuer la visite</button>' : `${st.bonus > 0 && w === 0 ? '<button class="btn" id="eP">Ouvrir un booster</button>' : ''}<button class="btn red" id="eR">${CTX.kind === 'route' ? (w === 0 ? 'Route des Clans' : 'Réessayer') : 'Rejouer'}</button><button class="btn ghost" id="eQ">Retour</button>`}</div></div>`;
+  ar.appendChild(e);
+  const out = v => { ar.remove(); B = null; route(v); };
+  if (B.tuto) { $('#eT', e).onclick = () => { out('garage'); navTour(); }; return; }
+  const ctx = CTX, team = B.side[0].all.map(f => f.c.n), fmt = B.fmt, opp = { cl: B.oppCl, team: B.side[1].all.map(f => f.c.n) };
+  $('#eQ', e).onclick = () => out(ctx.kind === 'route' ? 'route' : 'combat');
+  $('#eR', e).onclick = () => { if (ctx.kind === 'route' && w === 0) return out('route'); ar.remove(); B = null; startBattle(team, fmt, ctx.kind === 'route' ? opp : null, ctx); };
+  const eP = $('#eP', e); if (eP) eP.onclick = () => { out('boosters'); openPack(); };
+}
+
+/* ---------- tutoriel interactif ---------- */
+let T = null;
+function coachOff() { document.querySelectorAll('.coach').forEach(x => x.remove()); document.querySelectorAll('.spot').forEach(x => x.classList.remove('spot')); }
+function coach(o) {
+  coachOff();
+  const el = o.el ? (typeof o.el === 'string' ? $(o.el) : o.el) : null;
+  if (el) el.classList.add('spot');
+  const r = el ? el.getBoundingClientRect() : null;
+  const top = o.pos ? o.pos === 'top' : (r ? r.top + r.height / 2 > innerHeight * 0.5 : false);
+  const d = document.createElement('div'); d.className = 'coach ' + (top ? 'top' : 'bot'); d.setAttribute('role', 'status'); if (o.wait) d.style.pointerEvents = 'none';
+  d.innerHTML = `<img src="img/m9.webp" alt=""><div><b>${esc(o.title || 'Gratzob')}</b><p>${esc(o.text)}</p>${o.wait ? '' : `<div class="cacts">${o.skip ? '<button class="btn ghost" data-k="skip">Passer le tutoriel</button>' : ''}<button class="btn" data-k="ok">${esc(o.btn || 'Suivant')}</button></div>`}</div>`;
+  document.body.appendChild(d);
+  if (o.wait) return Promise.resolve();
+  return new Promise(res => d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { coachOff(); res(b.dataset.k); }));
+}
+function offerTuto() {
+  coach({ title: 'Bienvenue au club !', text: 'Je te montre comment jouer avec un petit combat d\'entraînement. Ça prend 3 minutes, et tu gagnes un booster à la fin.', btn: 'C\'est parti', skip: 1, pos: 'bot' })
+    .then(k => { if (k === 'ok') startTuto(); });
+}
+function startTuto() {
+  const team = autoRaceTeam(); if (team.length < 5) return toast('Il te faut 5 cartes.');
+  const cl = byId[team[0]].cl % 5 + 1; const P = CARDS.filter(c => c.cl === cl).sort((a, b) => tot(a) - tot(b));
+  startMatch(team, { cl, team: P.slice(0, 5).map(c => c.n), lv: 1 }, { kind: 'tuto', lvl: 'balade' });
+}
+function startTutoDuel() {
+  const mine = playable().filter(c => c.cl && AB[c.n] && !AB[c.n].passive).sort((a, b) => rk(b.n) - rk(a.n) || tot(b) - tot(a));
+  let team = mine.slice(0, 3).map(c => c.n);
+  if (team.length < 3) team = team.concat(playable().filter(c => !team.includes(c.n)).map(c => c.n)).slice(0, 3);
+  const myCl = byId[team[0]].cl, cl = myCl % 5 + 1;
+  const foes = CARDS.filter(c => c.cl === cl && c.rar === 'Commune').map(c => c.n);
+  startBattle(team, 'duel', { cl, team: foes }, { kind: 'tuto', arcade: true, lvl: 'balade' });
+}
+async function tutoStart() {
+  await coach({ el: '#r1', title: 'Tes adversaires', text: 'En face, le pilote adverse, et ses 2 coéquipiers qui attendent au stand. Pour l\'entraînement, ils ne commencent qu\'avec 35 PV.' });
+  await coach({ el: '#r0', title: 'Ton équipe', text: 'Au premier plan, ton pilote : c\'est un duel, 1 contre 1, comme dans Pokémon. Tes 2 autres pilotes attendent au stand. En Arcade, chacun a 50 PV : c\'est la barre verte. Un pilote à 0 PV est K.-O. Appui long sur un pilote : sa fiche complète.' });
+}
+async function tutoTurn(f) {
+  T.n++;
+  if (T.n === 1) {
+    render(); await coach({ el: '#ord', title: 'L\'ordre de jeu', text: 'À chaque tour, tous les pilotes jouent une fois, du plus rapide au plus lent selon leur Vitesse. En cas d\'égalité, l\'Instinct départage. Ce bandeau montre qui joue ensuite.' });
+    T.gate = 'basic';
+    coach({ el: '#panel', pos: 'top', title: 'À toi !', text: `C'est au tour de ${f.c.name}, la carte dorée. Chaque pilote fait UNE action : attaque de base OU capacité spéciale. Commence par « Attaque de base ».`, wait: 1 });
+    return;
+  }
+  if (!T.abDone && B.abilityState(f).ok && (AB[f.c.n].tg === 'enemy' || AB[f.c.n].tg === 'none')) {
+    T.gate = 'ability'; T.abDone = 1;
+    coach({ el: '#panel', pos: 'top', title: 'La capacité spéciale', text: `Le bouton doré, c'est la capacité de ${f.c.name} : ${f.c.ab}. Son texte est celui de la carte, et c'est lui qui fait foi. Utilise-la maintenant.`, wait: 1 });
+    return;
+  }
+  T.gate = null;
+  if (T.abDone && !T.free) { T.free = 1; await coach({ el: '#panel', title: 'À toi de jouer', text: 'Finis le combat comme tu veux. Le bouton Stand fait entrer un coéquipier, mais ça prend ton action. Le ▲ sur les dégâts prévus signale un avantage de clan : +25 % de dégâts. La jauge Nitro, une fois pleine, double une attaque ou recharge une capacité.' }); }
+}
+async function tutoAfter(f) {
+  if (T.n === 1 && !T.after1) { T.after1 = 1; T.gate = null; render();
+    await coach({ el: '#r1', title: 'Touché !', text: 'Les dégâts s\'affichent sur la carte et la barre de PV baisse. Chaque attaque de base peut aussi faire un coup critique (dégâts × 1,5) : plus l\'Instinct est haut, plus c\'est fréquent.' }); return; }
+  if (T.abDone === 1) { T.abDone = 2; T.gate = null; render();
+    await coach({ el: $(`.ft[data-u="${f.uid}"]`), title: 'La recharge', text: 'Après usage, la capacité doit se recharger selon la Maîtrise : 90 et plus = 1 tour d\'attente, 80 à 89 = 2 tours, 79 et moins = 3 tours. Le badge « Cap. » sur la carte te dit quand elle revient.' }); return; }
+  if (T.n >= 4 && !T.abDone) T.abDone = 2;
+}
+async function tutoEvents() {
+  if (T.ev === 'crit' && !T.seen.has('crit')) { T.seen.add('crit'); T.ev = null; await coach({ title: 'Coup critique !', text: 'Chance de critique = (Instinct − 60) ÷ 2 %. Un pilote à 90 d\'Instinct en fait un sur six à peu près.', pos: 'top' }); }
+  if (T.fx && !T.seen.has('fx')) { T.seen.add('fx'); await coach({ title: 'Les effets en cours', text: 'Les pastilles sur les cartes montrent les effets actifs : en vert les bonus, en rouge les malus. « Pendant 2 tours » = le tour en cours et le suivant.', pos: 'top' }); }
+  if (T.ko && !T.seen.has('ko')) { T.seen.add('ko'); await coach({ title: 'K.-O. !', text: 'Un pilote à 0 PV quitte la piste. En partie classique, un pilote de ton stand le remplace à la fin du tour. Tu gagnes quand les 5 pilotes adverses sont K.-O. ; après 20 tours, on compte les PV restants.', pos: 'top' }); }
+}
+function tutoAI(f) {
+  const ts = B.basicTargets(f); if (!B.canBasic(f) || !ts.length) return { type: 'pass' };
+  return { type: 'basic', t: ts.sort((a, b) => b.hp - a.hp)[0].uid };
+}
+async function navTour() {
+  const nb = k => document.querySelector(`.nav [data-go="${k}"]`);
+  await coach({ el: nb('boosters'), title: 'Les boosters', text: 'Un booster gratuit toutes les 12 heures (2 en stock au maximum), plus un à chaque victoire. Ton booster d\'entraînement t\'attend : ouvre-le !' });
+  await coach({ el: nb('collection'), title: 'La collection', text: 'Les 102 cartes, rangées par clan. Les cartes qui te manquent sont assombries. Touche une carte pour la retourner et lire sa capacité.' });
+  await coach({ el: '#hdrPts', title: 'Les points de garage', text: 'Recycle tes doublons en points, puis échange-les contre la carte précise qui te manque. The King et la carte Hommage ne s\'obtiennent qu\'en booster.', pos: 'bot' });
+  await coach({ el: nb('combat'), title: 'La Course', text: 'Lance des courses libres contre l\'ordinateur (commence en Balade), ou attaque la Route des Clans. Dans la collection, touche une carte pour la faire monter de niveau avec ses doublons. Bonne route, biker !', btn: 'Terminer' });
+  route('boosters');
+}
+
+boot();
+}
