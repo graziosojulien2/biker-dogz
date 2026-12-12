@@ -1,7 +1,7 @@
 /* BIKER DOGZ — connexion Google + sauvegarde Firestore */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, setPersistence, indexedDBLocalPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, serverTimestamp, collection, query, where, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCeAKarwSysCco8oIZtwY5P16GIUlH7D90",
@@ -43,5 +43,46 @@ window.BDFB = {
     email: u.email || '',
     maj: serverTimestamp()
   })
+};
+
+/* ---------- multijoueur : profils, codes amis, défis ---------- */
+const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => 'BDZ-' + Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
+window.BDMP = {
+  async profile(u, niv) {
+    const pr = doc(db, 'profils', u.uid); const s = await getDoc(pr); let code = s.exists() ? s.data().code : null;
+    for (let i = 0; !code && i < 6; i++) { const c = newCode(); try { await setDoc(doc(db, 'codes', c), { uid: u.uid }); code = c; } catch (e) { if (i === 5) throw e; } }
+    const nom = (u.displayName || 'Pilote').split(' ')[0];
+    await setDoc(pr, { nom, code, niv: niv || 1, maj: serverTimestamp() });
+    return { uid: u.uid, nom, code };
+  },
+  async lookup(code) {
+    code = String(code || '').toUpperCase().replace(/\s+/g, ''); if (!/^BDZ-[A-Z0-9]{4}$/.test(code)) code = 'BDZ-' + code.replace(/^BDZ-?/, '');
+    const c = await getDoc(doc(db, 'codes', code)); if (!c.exists()) return null;
+    const p = await getDoc(doc(db, 'profils', c.data().uid)); return p.exists() ? { uid: c.data().uid, ...p.data() } : null;
+  },
+  async create(u, me, friend, ev) {
+    const ref = doc(collection(db, 'defis'));
+    await setDoc(ref, { a: u.uid, b: friend.uid, an: me.nom, bn: friend.nom, ev, seed: Math.floor(Math.random() * 2 ** 31), cree: Date.now(), fa: false, fb: false, vua: false, vub: false });
+    return ref.id;
+  },
+  async place(u, d, team) {
+    const side = d.a === u.uid ? 'a' : 'b'; const bt = writeBatch(db);
+    bt.set(doc(db, 'defis', d.id, 'places', u.uid), { team });
+    bt.update(doc(db, 'defis', d.id), { ['f' + side]: true });
+    await bt.commit();
+  },
+  async places(d) {
+    const [pa, pb] = await Promise.all([getDoc(doc(db, 'defis', d.id, 'places', d.a)), getDoc(doc(db, 'defis', d.id, 'places', d.b))]);
+    return { a: pa.exists() ? pa.data().team : null, b: pb.exists() ? pb.data().team : null };
+  },
+  seen(u, d) { const side = d.a === u.uid ? 'a' : 'b'; return setDoc(doc(db, 'defis', d.id), { ['vu' + side]: true }, { merge: true }); },
+  listen(u, cb) {
+    const out = {}; let n = 0; const push = () => cb(Object.values(out));
+    const h = s => { s.docChanges().forEach(ch => { if (ch.type === 'removed') delete out[ch.doc.id]; else out[ch.doc.id] = { id: ch.doc.id, ...ch.doc.data() }; }); push(); };
+    const u1 = onSnapshot(query(collection(db, 'defis'), where('a', '==', u.uid)), h, () => {});
+    const u2 = onSnapshot(query(collection(db, 'defis'), where('b', '==', u.uid)), h, () => {});
+    return () => { u1(); u2(); };
+  }
 };
 window.dispatchEvent(new Event('bdfb'));

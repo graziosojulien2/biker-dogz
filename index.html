@@ -433,6 +433,33 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .pc .pin::after{content:"✓";position:absolute;bottom:6px;right:6px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;font-family:"Barlow Condensed";font-size:14px;color:#0b2a14;background:#5fd38a;text-shadow:none}
 .pc.no img{filter:grayscale(.8) brightness(.4)}
 .pc .why{position:absolute;left:4px;right:4px;bottom:6px;padding:2px 4px;border-radius:6px;font-size:11px;font-weight:800;text-align:center;color:#fff;background:#000c}
+/* ===== Défis entre amis ===== */
+.difs.four{grid-template-columns:repeat(2,1fr)}
+@media(min-width:700px){.difs.four{grid-template-columns:repeat(4,1fr)}}
+.dif{position:relative}
+.dif.ami .dic{color:#9cf0b9}.dif.ami.on .dic{color:#0b2a14;background:radial-gradient(circle at 40% 30%,#c4ffd6,#5fd38a 55%,#2f9e5a)}
+.nbdg{position:absolute;top:6px;right:6px;min-width:22px;height:22px;padding:0 5px;display:grid;place-items:center;border-radius:999px;font-style:normal;font-weight:800;font-size:13px;color:#fff;background:radial-gradient(circle at 40% 30%,#ff8a8d,#c8102e 60%);box-shadow:0 0 0 2px #15110e,0 0 10px #ff3b3b99;animation:bump 1.6s ease-in-out infinite}
+.nav .ign .nbdg{position:absolute;top:-6px;right:calc(50% - 40px);z-index:2}
+.amip{margin-top:12px}
+.mycode{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:radial-gradient(120% 100% at 0 0,#5fd38a22,transparent 60%),#0008;box-shadow:inset 0 0 0 1px #5fd38a55}
+.mycode small{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.mycode b{font-family:"Alfa Slab One";font-weight:400;font-size:26px;letter-spacing:.06em;color:#c4ffd6;text-shadow:0 0 12px #5fd38a66}
+.mycode .btn,.addf .btn,.drow .btn{min-height:40px;font-size:14px;padding:6px 12px;flex:none}
+.addf{display:flex;gap:8px;margin-top:10px}
+.addf input{flex:1;min-width:0;min-height:42px;padding:6px 12px;border-radius:10px;border:0;font:inherit;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:#0009;box-shadow:inset 0 0 0 1px #f2b63255}
+.addf input::placeholder{text-transform:none;letter-spacing:0;font-weight:500;color:#8a7c66}
+.dsec{margin:14px 0 6px;font-family:"Alfa Slab One";font-size:15px;color:var(--gold2)}
+.dsec.hot{color:#ff8a8d}
+.drow{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:6px;border-radius:12px;background:#0007;box-shadow:inset 0 0 0 1px #ffffff14}
+.drow>div{flex:1}.drow b{display:block;font-size:16px}.drow small{font-size:12px;color:var(--mute)}
+.dav{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;font-weight:800;color:#2a1806;background:radial-gradient(circle at 40% 30%,#fff0b0,#f2b632 55%,#8a5a0c);text-transform:uppercase}
+.drow .btn.sm{min-height:34px;font-size:13px;padding:4px 10px}
+.drow .note{font-size:13px;margin:0;text-align:right}
+.chip.good{color:#9cf0b9;box-shadow:inset 0 0 0 1px #5fd38a77}.chip.bad{color:#ff9a9c;box-shadow:inset 0 0 0 1px #ff5a5f77}
+.row .op.hid{display:grid;place-content:center;justify-items:center;gap:2px;background:repeating-linear-gradient(135deg,#ffffff08 0 6px,transparent 6px 12px),#0c0907;box-shadow:inset 0 0 0 2px #5fd38a55}
+.row .op.hid .q{font-family:"Alfa Slab One";font-size:30px;color:#9cf0b9;line-height:1}
+.row .op.hid .nm{position:static;background:none;color:var(--mute);font-size:12px}
+.score .opn{font-weight:700;font-size:14px;color:var(--mute);max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <div id="app">
   <header class="top"><img src="img/logo.webp" alt="BIKER DOGZ"><span class="sp"></span><span class="chip" id="hdrPts" title="Points de garage"><b>0</b></span><span class="chip" id="hdrPk" title="Boosters disponibles"><b>0</b></span></header>
