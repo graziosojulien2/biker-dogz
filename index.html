@@ -386,6 +386,53 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .col .cd .clv{position:absolute;top:4px;left:4px;padding:0 6px;border-radius:6px;font-weight:800;font-size:13px;color:#2a1806;background:linear-gradient(#fff0b0,#f2b632);box-shadow:0 2px 6px #000a}
 .col .cd .cupb{position:absolute;top:-6px;right:-6px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;font-size:12px;color:#0b2a14;background:radial-gradient(circle at 40% 30%,#c4ffd6,#5fd38a 55%,#2f9e5a);box-shadow:0 0 0 2px #15110e,0 0 10px #5fd38a;animation:bump 1.6s ease-in-out infinite}
 .cempty{text-align:center;padding:20px 6px}
+/* ===== Course ===== */
+.crs{overflow-x:clip}
+.crhead{display:flex;gap:12px;align-items:center;margin-bottom:12px}.crhead img{width:62px;height:62px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #f2b632,0 0 18px #f2b63255}
+.crhead h1{font-size:28px;color:var(--gold2);text-shadow:0 2px 0 #4a2e06}.crhead .note{margin:2px 0 0}
+.sh.step{margin-top:22px}.sh.step::before{display:none}
+.sh.step span{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;font-size:16px;color:#2a1806;background:radial-gradient(circle at 40% 30%,#fff0b0,#f2b632 55%,#8a5a0c);box-shadow:0 0 10px #f2b63288;text-shadow:none}
+.difs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.dif{display:grid;justify-items:center;gap:1px;padding:12px 6px;border-radius:14px;text-align:center;background:linear-gradient(#2b2017,#130e0a);box-shadow:inset 0 0 0 1px #f2b63233,0 8px 18px #000a;transition:transform .15s,box-shadow .2s;opacity:.8}
+.dif .dic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;margin-bottom:4px;color:var(--gold2);background:#0008;box-shadow:inset 0 0 0 1px #f2b63240}
+.dif b{font-family:"Alfa Slab One";font-weight:400;font-size:17px;color:#fff}.dif small{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}.dif em{font-style:normal;font-size:12px;color:var(--gold2);margin-top:3px}
+.dif.on{opacity:1;transform:translateY(-2px);background:linear-gradient(#4a3510,#22180a);box-shadow:inset 0 0 0 2px var(--gold2),0 0 22px #f2b63255,0 10px 22px #000b}
+.dif.on .dic{color:#2a1806;background:radial-gradient(circle at 40% 30%,#fff0b0,#f2b632 55%,#8a5a0c)}
+.dif:active{transform:scale(.96)}
+.teambar{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:15;margin-top:10px;padding:10px;border-radius:16px;
+  background:linear-gradient(#2b2017f5,#130e0af5),url(img/ui/metal.webp);box-shadow:inset 0 0 0 1px #f2b63266,0 14px 30px #000d;backdrop-filter:blur(6px)}
+.teambar.bump2{animation:tpop .35s ease-out}
+@keyframes tpop{40%{box-shadow:inset 0 0 0 2px #ffdf7a,0 0 30px #f2b63288,0 14px 30px #000d}}
+.tbslots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tslot{position:relative;aspect-ratio:3/4;border-radius:8px;display:grid;place-content:center;justify-items:center;color:var(--gold2);border:2px dashed #f2b63266;background:#0007;transition:transform .15s}
+.tslot b{font-size:26px;line-height:1}.tslot small{font-size:11px;color:var(--mute)}
+.tslot:not(.on){animation:slotb 2s ease-in-out infinite}
+@keyframes slotb{50%{border-color:#ffdf7acc;box-shadow:0 0 12px #f2b63244}}
+.tslot.on{border:0;padding:0;overflow:hidden;box-shadow:0 0 0 2px var(--rc),0 4px 10px #000b;animation:slotIn .3s ease-out}
+@keyframes slotIn{from{transform:scale(.6);opacity:0}}
+.tslot.on img{width:100%;height:100%;object-fit:cover;display:block}
+.tslot.on small{position:absolute;bottom:2px;left:2px;padding:0 4px;border-radius:4px;font-weight:800;color:var(--gold2);background:#000c}
+.tslot .tx{position:absolute;top:2px;right:2px;width:18px;height:18px;display:grid;place-items:center;border-radius:50%;font-style:normal;font-size:10px;color:#fff;background:#c8102ecc}
+.tslot:active{transform:scale(.93)}
+.tbbud{margin-top:8px}.tbl{display:flex;justify-content:space-between;gap:8px;font-size:14px}.tbl b{color:var(--ink)}.tbl span{color:var(--mute)}.tbl .bad{color:var(--bad)}
+.tbbud .evb{margin-top:4px;height:8px}
+.tbacts{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-top:8px}.tbacts .btn{min-height:44px;font-size:15px;padding:6px 10px}
+.phint{margin:10px 0 0;text-align:center;font-weight:700;color:var(--gold2);font-size:15px;animation:hintp 2s ease-in-out infinite}
+@keyframes hintp{50%{opacity:.6}}
+.pooltools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+#pool.flash{animation:flash .9s ease-out}
+@keyframes flash{30%{box-shadow:inset 0 0 0 2px #ffdf7a,0 0 30px #f2b63288}}
+.crs .pgrid{margin-top:0}
+.pc{position:relative;display:block;width:100%;aspect-ratio:3/4;border-radius:9px;animation:cdIn .4s ease-out backwards;animation-delay:calc(var(--i) * 20ms);transition:transform .15s}
+.pc img{width:100%;height:100%;object-fit:cover;display:block;border-radius:9px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--rc) 70%,transparent),0 6px 12px #000b}
+.pc:active{transform:scale(.94)}
+.pc .cost{position:absolute;top:4px;left:4px;min-width:26px;padding:0 6px;border-radius:6px;font-weight:800;font-size:13px;text-align:center;color:var(--gold2);background:#000d;box-shadow:0 0 0 1px #f2b63266}
+.pc .lvb{top:4px;right:4px}
+.pc.sel img{box-shadow:0 0 0 3px var(--gold2),0 0 18px #f2b632aa;filter:brightness(.55)}
+.pc .pin{position:absolute;inset:0;display:grid;place-items:center;font-family:"Alfa Slab One";font-size:34px;color:#fff;text-shadow:0 2px 0 #000,0 0 14px #f2b632}
+.pc .pin::after{content:"✓";position:absolute;bottom:6px;right:6px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;font-family:"Barlow Condensed";font-size:14px;color:#0b2a14;background:#5fd38a;text-shadow:none}
+.pc.no img{filter:grayscale(.8) brightness(.4)}
+.pc .why{position:absolute;left:4px;right:4px;bottom:6px;padding:2px 4px;border-radius:6px;font-size:11px;font-weight:800;text-align:center;color:#fff;background:#000c}
 </style>
 <div id="app">
   <header class="top"><img src="img/logo.webp" alt="BIKER DOGZ"><span class="sp"></span><span class="chip" id="hdrPts" title="Points de garage"><b>0</b></span><span class="chip" id="hdrPk" title="Boosters disponibles"><b>0</b></span></header>

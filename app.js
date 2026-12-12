@@ -650,50 +650,72 @@ const RPOW = { balade: 0.9, run: 1.15, legende: 1.3 };
 let rsel = [];
 const isLegN = x => x === 0 || (byId[x] && byId[x].rar === 'Légendaire');
 const used$ = a => a.reduce((s, n) => s + costOf(n), 0);
+let poolCl = 0, poolSort = 'pow';
+const LVINFO = { balade: { d: 'Facile', r: '+10 pts · 20 XP', ic: '<path d="M8 21 11 3M16 21 13 3"/><path d="M12 7v2M12 12v2M12 17v2"/>' }, run: { d: 'Moyen', r: '+20 pts · 40 XP', ic: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>' }, legende: { d: 'Difficile', r: '+40 pts · 60 XP', ic: '<path d="m3 8 4 4 5-7 5 7 4-4-2 11H5z"/><path d="M5 19h14"/>' } };
 function viewCombat() {
   const R = pendingRoute, B$ = budget();
-  const pool = playable().sort((a, b) => rk(b.n) - rk(a.n) || tot(b) - tot(a));
+  let pool = playable().sort((a, b) => rk(b.n) - rk(a.n) || tot(b) - tot(a));
   if (!rsel.length) rsel = (st.teams.race || []).filter(n => owned(n));
   rsel = rsel.filter(n => owned(n)).slice(0, 5);
   if (used$(rsel) > B$) rsel = [];
   if (!rsel.length && pool.length >= 5) rsel = autoRaceTeam();
-  const u = used$(rsel);
-  $('#main').innerHTML = `<section class="view">
+  const u = used$(rsel), left = B$ - u, full = rsel.length === 5;
+  const view$ = pool.filter(c => !poolCl || c.cl === poolCl || (poolCl === 9 && c.n === 0));
+  if (poolSort === 'cost') view$.sort((a, b) => costOf(a.n) - costOf(b.n) || tot(b) - tot(a)); else if (poolSort === 'lvl') view$.sort((a, b) => lvOf(b.n) - lvOf(a.n) || tot(b) - tot(a));
+  const legIn = rsel.some(isLegN);
+  const lvlCard = k => `<button class="dif ${clvl === k ? 'on' : ''}" data-l="${k}" aria-pressed="${clvl === k}"><span class="dic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${LVINFO[k].ic}</svg></span><b>${LVL[k].nm}</b><small>${LVINFO[k].d}</small><em>${LVINFO[k].r}</em></button>`;
+  $('#main').innerHTML = `<section class="view crs">
     ${R ? `<div class="rbanner"><img src="img/m${R.cl}.webp" alt=""><div><b>${R.king ? 'Le défi du King' : `Route du clan ${esc(CLANS[R.cl].nm)} · étape ${R.s + 1}${R.s === 5 ? ' (boss)' : ''}`}</b><span class="note">5 épreuves · ordinateur ${LVL[R.st.lvl].nm}</span></div><button class="chip" id="rCancel" style="min-height:40px">Annuler</button></div>`
-    : `<div class="rhero"><img src="img/m9.webp" alt=""><div><h1 style="font-size:30px">Course</h1><p class="note">5 épreuves contre un adversaire. Tu vois ses pilotes, tu places les tiens en face. 3 épreuves gagnées = victoire, et tu retournes des cartes à gagner.</p></div></div>
+    : `<div class="crhead"><img src="img/m9.webp" alt=""><div><h1>Course</h1><p class="note">5 épreuves face à un adversaire : 3 gagnées = victoire, et des cartes à retourner.</p></div></div>
     <button class="routeCta" id="goRoute"><img src="img/m0.webp" alt=""><div><b>Route des Clans</b><span>5 routes, 30 étapes, des boss et The King au bout.</span></div><span class="chip">${routeStars()} ★</span></button>
-    <h2 style="font-size:22px;margin-top:20px">Course libre</h2>
-    <div class="tabs" style="margin-top:8px">${Object.keys(LVL).map(k => `<button data-l="${k}" aria-pressed="${clvl === k}">${LVL[k].nm} · <small>${k === 'balade' ? 'facile' : k === 'run' ? 'moyen' : 'difficile'}</small></button>`).join('')}</div>`}
-    <h2 style="font-size:22px;margin-top:18px">Ton équipe de 5 pilotes</h2>
-    <div class="budget"><div><b>Budget ${u} / ${B$}</b><small>Le plafond monte avec ton niveau de pilote (${pilotLv()})</small></div><div class="bar"><i style="width:${Math.min(100, u / B$ * 100)}%;${u > B$ ? 'background:var(--bad)' : ''}"></i></div></div>
-    <div class="slots">${[0, 1, 2, 3, 4].map(i => { const n = rsel[i]; return `<button class="slot" data-s="${i}">${n !== undefined ? `<img src="${img(n)}" alt=""><small>${costOf(n)} pts</small>` : 'Pilote ' + (i + 1)}</button>`; }).join('')}</div>
-    <div class="acts"><button class="btn red" id="go" ${rsel.length === 5 && u <= B$ ? '' : 'disabled'}>Aller sur la grille</button><button class="btn ghost" id="auto" ${pool.length >= 5 ? '' : 'disabled'}>Équipe conseillée</button></div>
-    <p class="note">Coût par rareté : Commune 3 · Rare 5 · Épique 8 · Ultra Rare 12 · Légendaire 18 · The King 25. Une seule Légendaire ou The King.</p>
-    <div class="grid">${pool.map(c => { const lv = lvOf(c.n), over = !rsel.includes(c.n) && u + costOf(c.n) > B$;
-      return `<button class="cd ${rsel.includes(c.n) ? 'sel' : ''} ${over ? 'over' : ''}" data-p="${c.n}" aria-label="${esc(c.name)}"><img loading="lazy" src="${img(c.n)}" alt=""><span class="cost">${costOf(c.n)}</span>${lv > 1 ? `<span class="lvb">★${lv}</span>` : ''}</button>`; }).join('')}</div>
+    <h2 class="sh step"><span>1</span>Choisis la difficulté</h2>
+    <div class="difs">${Object.keys(LVL).map(lvlCard).join('')}</div>`}
+    <h2 class="sh step"><span>${R ? 1 : 2}</span>Compose ton équipe</h2>
+    <div class="teambar" id="teambar">
+      <div class="tbslots">${[0, 1, 2, 3, 4].map(i => { const n = rsel[i]; return n !== undefined
+        ? `<button class="tslot on" data-s="${i}" aria-label="Retirer ${esc(byId[n].name)}" style="--rc:${RCOL[byId[n].rar]}"><img src="${img(n)}" alt=""><i class="tx">✕</i><small>${costOf(n)}</small></button>`
+        : `<button class="tslot" data-e="${i}" aria-label="Ajouter un pilote"><b>+</b><small>Pilote ${i + 1}</small></button>`; }).join('')}</div>
+      <div class="tbbud"><div class="tbl"><b>${rsel.length}/5 pilotes</b><span class="${left < 0 ? 'bad' : ''}">Budget ${u} / ${B$}${left >= 0 ? ` · reste ${left}` : ''}</span></div><div class="evb"><i style="width:${Math.min(100, u / B$ * 100)}%;${u > B$ ? 'background:var(--bad)' : ''}"></i></div></div>
+      <div class="tbacts"><button class="btn ghost" id="auto" ${pool.length >= 5 ? '' : 'disabled'}>Équipe conseillée</button><button class="btn red" id="go" ${full && u <= B$ ? '' : 'disabled'}>${full ? 'En piste !' : `Encore ${5 - rsel.length} pilote${5 - rsel.length > 1 ? 's' : ''}`}</button></div>
+    </div>
+    <p class="phint">${full ? 'Équipe complète ! Touche une carte de ton équipe pour la retirer, ou lance la course.' : '▼ Touche les cartes ci-dessous pour les ajouter à ton équipe'}</p>
+    <div class="pooltools">
+      <div class="seg">${[[0, 'Tous']].concat([1, 2, 3, 4, 5].map(i => [i, CLANS[i].nm.split(' ')[0]])).map(([k, l]) => `<button data-pc="${k}" aria-pressed="${poolCl === k}">${l}</button>`).join('')}</div>
+      <label class="csort">Trier <select id="pSort"><option value="pow" ${poolSort === 'pow' ? 'selected' : ''}>par force</option><option value="cost" ${poolSort === 'cost' ? 'selected' : ''}>par coût</option><option value="lvl" ${poolSort === 'lvl' ? 'selected' : ''}>par niveau</option></select></label>
+    </div>
+    <div class="binder" id="pool"><div class="grid pgrid">${view$.map((c, i) => { const lv = lvOf(c.n), sel = rsel.indexOf(c.n), cost = costOf(c.n);
+      const why = sel >= 0 ? '' : full ? 'Équipe pleine' : isLegN(c.n) && legIn ? '1 seule Légendaire' : cost > left ? 'Trop cher' : '';
+      return `<button class="pc ${sel >= 0 ? 'sel' : ''} ${why ? 'no' : ''}" data-p="${c.n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${esc(c.name)}, coût ${cost}${sel >= 0 ? ', dans ton équipe' : ''}"><img loading="lazy" src="${img(c.n)}" alt=""><span class="cost">${cost}</span>${lv > 1 ? `<span class="lvb">★${lv}</span>` : ''}${sel >= 0 ? `<span class="pin">${sel + 1}</span>` : ''}${why ? `<span class="why">${why}</span>` : ''}</button>`; }).join('')}</div></div>
+    <p class="note" style="margin-top:12px">Coût par rareté : Commune 3 · Rare 5 · Épique 8 · Ultra Rare 12 · Légendaire 18 · The King 25. Une seule Légendaire ou The King par équipe. Le budget monte avec ton niveau de pilote (${pilotLv()}).</p>
   </section>`;
   const M = $('#main');
   const gr = $('#goRoute'); if (gr) gr.onclick = () => route('route');
   const rc = $('#rCancel'); if (rc) rc.onclick = () => { pendingRoute = null; route('route'); };
-  M.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { clvl = b.dataset.l; viewCombat(); });
-  M.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const i = +b.dataset.s; if (rsel[i] !== undefined) { rsel.splice(i, 1); viewCombat(); } });
+  M.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { clvl = b.dataset.l; keepY(viewCombat); });
+  M.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { poolCl = +b.dataset.pc; keepY(viewCombat); });
+  $('#pSort').onchange = e => { poolSort = e.target.value; keepY(viewCombat); };
+  M.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const i = +b.dataset.s; if (rsel[i] !== undefined) { rsel.splice(i, 1); sfx('flip'); keepY(viewCombat); } });
+  M.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const p = $('#pool'); if (p) scrollTo({ top: p.getBoundingClientRect().top + scrollY - ($('#teambar').offsetHeight + 70), behavior: 'smooth' }); p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); });
   M.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
     const n = +b.dataset.p, i = rsel.indexOf(n);
     if (i >= 0) rsel.splice(i, 1);
-    else if (rsel.length < 5) {
+    else {
+      if (rsel.length >= 5) return toast('Équipe pleine : retire d\'abord un pilote en touchant sa carte en haut.');
       if (isLegN(n) && rsel.some(isLegN)) return toast('Une seule Légendaire ou The King par équipe.');
-      if (used$(rsel) + costOf(n) > B$) return toast(`Budget dépassé : il reste ${B$ - used$(rsel)} points.`);
+      if (used$(rsel) + costOf(n) > B$) return toast(`Trop cher : il reste ${B$ - used$(rsel)} points de budget.`);
       rsel.push(n);
     }
-    viewCombat();
+    sfx('flip'); keepY(viewCombat);
+    const nb = $('#teambar'); if (nb && i < 0) { nb.classList.remove('bump2'); void nb.offsetWidth; nb.classList.add('bump2'); }
   });
-  const au = $('#auto'); if (au) au.onclick = () => { rsel = autoRaceTeam(); viewCombat(); };
+  const au = $('#auto'); if (au) au.onclick = () => { rsel = autoRaceTeam(); sfx('flip'); keepY(viewCombat); };
   const go = $('#go'); if (go) go.onclick = () => {
     st.teams.race = rsel.slice(); save();
     if (R) { pendingRoute = null; startMatch(rsel.slice(), { cl: R.cl, team: R.st.team, lv: R.st.lv || 1 }, { kind: 'route', lvl: R.st.lvl, r: R.cl, s: R.s, king: R.king }); }
     else startMatch(rsel.slice(), null, { kind: 'free', lvl: clvl });
   };
 }
+function keepY(fn) { const y = scrollY; fn(); const m = $('#main>.view'); if (m) m.style.animation = 'none'; scrollTo(0, y); }
 function autoRaceTeam() {
   const P = playable().map(c => c.n), B$ = budget(); let best = [], bv = -1;
   const score = t => t.reduce((s, n) => { const r = rcard(n); return s + r.P + r.V + r.D + r.I + r.M; }, 0);
