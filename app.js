@@ -180,6 +180,77 @@ function viewStarter() {
 }
 
 /* ---------- Garage ---------- */
+/* ---------- gagner des points : caisse, prime du jour, trophées ---------- */
+const CASH_CAP_H = 8;
+const cashRate = () => 5 + Math.floor(ownedSet().length / 5);
+function cashNow() { if (!st.cash) st.cash = { t: Date.now() - 2 * 3600e3 }; const r = cashRate(); return Math.min(Math.floor((Date.now() - st.cash.t) / 3600e3 * r), CASH_CAP_H * r); }
+function cashFullIn() { const r = cashRate(), cap = CASH_CAP_H * r, v = cashNow(); return v >= cap ? 0 : (cap - v) / r * 3600e3; }
+function coinBurst(fromEl, n) {
+  const to = $('#hdrPts'); if (!fromEl || !to) return; const a = fromEl.getBoundingClientRect(), b = to.getBoundingClientRect();
+  for (let i = 0; i < Math.min(14, n); i++) { const c = document.createElement('i'); c.className = 'coin'; document.body.appendChild(c);
+    const x0 = a.left + a.width / 2 + (Math.random() - .5) * 60, y0 = a.top + a.height / 2 + (Math.random() - .5) * 20;
+    c.animate([{ transform: `translate(${x0}px,${y0}px) scale(.6)`, opacity: 0 }, { transform: `translate(${x0 + (Math.random() - .5) * 90}px,${y0 - 60 - Math.random() * 50}px) scale(1.1)`, opacity: 1, offset: .35 }, { transform: `translate(${b.left + 14}px,${b.top + 10}px) scale(.5)`, opacity: .9 }], { duration: 900 + i * 45, easing: 'cubic-bezier(.3,.1,.3,1)' }).onfinish = () => c.remove(); }
+  setTimeout(() => { to.classList.add('ping'); setTimeout(() => to.classList.remove('ping'), 500); }, 900);
+}
+const LOGIN = [20, 30, 40, 60, 80, 100, 150];
+const dayStr = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+function loginState() { st.login = st.login || { d: '', s: 0, best: 0 }; const L = st.login, t = today(); if (L.d === t) return { claimed: true, day: L.s };
+  const y = new Date(); y.setDate(y.getDate() - 1); const day = L.d === dayStr(y) ? (L.s % 7) + 1 : 1; return { claimed: false, day }; }
+let loginShown = false;
+function loginModal(force) {
+  const S = loginState(); if (S.claimed && !force) return;
+  const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
+  m.innerHTML = `<div class="lbox"><h2>Prime du jour</h2><p class="note">Reviens chaque jour : la prime grossit pendant 7 jours d'affilée. Un jour manqué et on repart au jour 1.</p>
+    <div class="ldays">${LOGIN.map((v, i) => { const d = i + 1, got = S.claimed ? d <= S.day : d < S.day, cur = !S.claimed && d === S.day; return `<div class="ld ${got ? 'got' : ''} ${cur ? 'cur' : ''} ${d === 7 ? 'big' : ''}"><small>Jour ${d}</small><b>+${v}</b><span>points</span>${d === 7 ? '<em>+1 booster</em>' : ''}${got ? '<i>✓</i>' : ''}</div>`; }).join('')}</div>
+    <div class="acts" style="justify-content:center">${S.claimed ? '<p class="note">Prime déjà récupérée aujourd\'hui. À demain !</p><button class="btn ghost" id="lx">Fermer</button>' : `<button class="btn" id="lgo">Récupérer · +${LOGIN[S.day - 1]} points${S.day === 7 ? ' + 1 booster' : ''}</button>`}</div></div>`;
+  document.body.appendChild(m);
+  const close = () => { m.remove(); if (view === 'garage') viewGarage(); };
+  m.addEventListener('click', e => { if (e.target === m && S.claimed) close(); });
+  const x = $('#lx', m); if (x) x.onclick = close;
+  const g = $('#lgo', m); if (g) g.onclick = () => { const v = LOGIN[S.day - 1]; st.points += v; if (S.day === 7) st.bonus++; st.login = { d: today(), s: S.day, best: Math.max(st.login.best || 0, S.day) }; save(); hdr(); sfx('rare'); coinBurst(g, 12); toast(`+${v} points${S.day === 7 ? ' · +1 booster' : ''}`); setTimeout(close, 950); };
+}
+const totalUpg = () => Object.values(st.tunes || {}).reduce((a, t) => a + t.length, 0);
+const maxLv = () => Math.max(1, ...Object.keys(st.tunes || {}).map(k => 1 + st.tunes[k].length));
+const uniq = () => CARDS.filter(c => owned(c.n)).length;
+const TROPH = [
+  { id: 'w5', nm: 'Premières victoires', d: 'Gagne 5 courses', n: 5, v: () => st.stats.w, p: 30 },
+  { id: 'w25', nm: 'Pilote confirmé', d: 'Gagne 25 courses', n: 25, v: () => st.stats.w, p: 80 },
+  { id: 'w100', nm: 'Légende de la route', d: 'Gagne 100 courses', n: 100, v: () => st.stats.w, p: 250 },
+  { id: 'sw1', nm: 'Grand chelem', d: 'Gagne une course 5 épreuves à 0', n: 1, v: () => st.stats.sweeps || 0, p: 40 },
+  { id: 'sw10', nm: 'Rouleau compresseur', d: 'Réussis 10 grands chelems', n: 10, v: () => st.stats.sweeps || 0, p: 150 },
+  { id: 'str5', nm: 'Inarrêtable', d: 'Enchaîne 5 victoires d\'affilée', n: 5, v: () => st.stats.best || 0, p: 60 },
+  { id: 'pk10', nm: 'Déchireur de boosters', d: 'Ouvre 10 boosters', n: 10, v: () => st.stats.packs, p: 30 },
+  { id: 'pk50', nm: 'Accro aux boosters', d: 'Ouvre 50 boosters', n: 50, v: () => st.stats.packs, p: 120 },
+  { id: 'c25', nm: 'Collectionneur', d: 'Possède 25 cartes différentes', n: 25, v: uniq, p: 50 },
+  { id: 'c50', nm: 'Grand collectionneur', d: 'Possède 50 cartes différentes', n: 50, v: uniq, p: 120 },
+  { id: 'c101', nm: 'Collection complète', d: 'Possède les 101 cartes jouables', n: 101, v: uniq, p: 500 },
+  ...[1, 2, 3, 4, 5].map(cl => ({ id: 'cl' + cl, nm: `Clan ${CLANS[cl].nm} au complet`, d: `Possède les 20 cartes du clan ${pad(cl)}`, n: 20, v: () => CARDS.filter(c => c.cl === cl && owned(c.n)).length, p: 150 })),
+  { id: 'lv3', nm: 'Mécano', d: 'Monte une carte au niveau 3', n: 3, v: maxLv, p: 40 },
+  { id: 'lv5', nm: 'Préparateur de légende', d: 'Monte une carte au niveau 5', n: 5, v: maxLv, p: 150 },
+  { id: 'up10', nm: 'Atelier tournant', d: 'Fais 10 évolutions de cartes', n: 10, v: totalUpg, p: 80 },
+  { id: 'rs15', nm: 'Sur la Route des Clans', d: 'Gagne 15 étoiles sur la Route des Clans', n: 15, v: routeStars, p: 80 },
+  { id: 'king', nm: 'Couronné', d: 'Bats The King au bout de la Route', n: 1, v: () => (st.route && st.route.king) ? 1 : 0, p: 300 },
+  { id: 'log7', nm: 'Fidèle au club', d: 'Récupère la prime du jour 7 jours d\'affilée', n: 7, v: () => (st.login && st.login.best) || 0, p: 100 },
+];
+const trophReady = () => TROPH.filter(t => !(st.troph || {})[t.id] && t.v() >= t.n).length;
+const trophGot = () => TROPH.filter(t => (st.troph || {})[t.id]).length;
+function trophModal() {
+  const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
+  const draw = () => { const T = st.troph || {};
+    const list = TROPH.slice().sort((a, b) => ((T[a.id] ? 2 : a.v() >= a.n ? 0 : 1) - (T[b.id] ? 2 : b.v() >= b.n ? 0 : 1)));
+    m.innerHTML = `<div class="lbox tbox"><h2>Trophées</h2><p class="note">${trophGot()} / ${TROPH.length} obtenus. Chaque trophée rapporte des points de garage une seule fois.</p>
+      <div class="tlist">${list.map(t => { const v = Math.min(t.v(), t.n), got = T[t.id], ok = !got && v >= t.n;
+        return `<div class="tr ${got ? 'got' : ''} ${ok ? 'ok' : ''}"><div class="tic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg></div>
+        <div class="ti"><b>${esc(t.nm)}</b><small>${esc(t.d)}</small><div class="evb"><i style="width:${v / t.n * 100}%"></i></div><small>${v} / ${t.n}</small></div>
+        ${got ? '<span class="chip">Obtenu</span>' : `<button class="btn ${ok ? '' : 'ghost'}" data-tr="${t.id}" ${ok ? '' : 'disabled'}>+${t.p}</button>`}</div>`; }).join('')}</div>
+      <div class="acts" style="justify-content:center"><button class="btn ghost" id="tx">Fermer</button></div></div>`;
+    $('#tx', m).onclick = close;
+    m.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { const t = TROPH.find(x => x.id === b.dataset.tr); if (!t || t.v() < t.n) return; st.troph = st.troph || {}; st.troph[t.id] = 1; st.points += t.p; save(); hdr(); sfx('rare'); coinBurst(b, 10); toast(`Trophée « ${t.nm} » · +${t.p} points`); setTimeout(draw, 700); });
+  };
+  const close = () => { m.remove(); if (view === 'garage') viewGarage(); };
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+  document.body.appendChild(m); draw();
+}
 function ring(pct, label, sub, col) {
   const r = 34, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, pct));
   const ticks = Array.from({ length: 24 }, (_, i) => { const t = i / 24 * Math.PI * 2; return `<line x1="${44 + Math.cos(t) * 40}" y1="${44 + Math.sin(t) * 40}" x2="${44 + Math.cos(t) * (i % 6 ? 38 : 36)}" y2="${44 + Math.sin(t) * (i % 6 ? 38 : 36)}"/>`; }).join('');
@@ -220,6 +291,15 @@ function viewGarage() {
       <button class="gt" id="tRoute"><div class="gimg"><img class="med" src="img/m0.webp" alt=""></div><b>Route des Clans</b><span>${routeStars()} ★ · jusqu'à The King</span></button>
       <button class="gt" id="tCol"><div class="gimg"><div class="minicards">${ids.slice(0, 3).map(n => `<img src="${img(n)}" alt="">`).join('')}</div></div><b>Collection</b><span>${have} / 102 cartes</span></button>
     </div>
+    <div class="earn">
+      <div class="cash" id="cash"><div class="cic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M8 7V5a4 4 0 0 1 8 0v2"/><circle cx="12" cy="15" r="1.6"/></svg></div>
+        <div class="ci"><small>Caisse du garage</small><b id="cashV">${cashNow()}</b><div class="evb"><i id="cashB" style="width:${cashNow() / (CASH_CAP_H * cashRate()) * 100}%"></i></div><span id="cashT">${cashRate()} pts / heure · ${cashFullIn() ? 'pleine dans ' + fmt(cashFullIn()).replace(/ \d+s$/, '') : 'pleine : encaisse !'}</span></div>
+        <button class="btn" id="cashGo" ${cashNow() ? '' : 'disabled'}>Encaisser</button></div>
+      <div class="erow">
+        <button class="eb" id="tLog"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><b>Prime du jour</b><span>${loginState().claimed ? `Jour ${loginState().day} récupéré` : `Jour ${loginState().day} : +${LOGIN[loginState().day - 1]} pts`}</span>${loginState().claimed ? '' : '<em class="badge">!</em>'}</button>
+        <button class="eb" id="tTro"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg><b>Trophées</b><span>${trophGot()} / ${TROPH.length} obtenus</span>${trophReady() ? `<em class="badge">${trophReady()}</em>` : ''}</button>
+      </div>
+    </div>
     <div class="gauges">${ring(pct, pct + ' %', 'Collection')}${ring(wr, wr + ' %', 'Victoires', '#5fd38a')}${ring(mDone / 3 * 100, mDone + ' / 3', 'Missions', '#ff5a5f')}</div>
     </div></div>
     <div class="sec"><h2 class="sh">Missions du jour</h2><div class="mwrap">${missionsHTML()}</div></div>
@@ -232,6 +312,10 @@ function viewGarage() {
     <details class="reset"><summary>Recommencer à zéro</summary><p class="note">Efface toute ta collection, tes points et tes victoires.</p><button class="btn ghost" id="rst">Tout effacer</button> <span id="rstC"></span></details></div>
   </section>`;
   $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
+  $('#tLog').onclick = () => loginModal(true); $('#tTro').onclick = trophModal;
+  $('#cashGo').onclick = () => { const v = cashNow(); if (!v) return; st.points += v; st.cash.t = Date.now(); save(); hdr(); sfx('rare'); coinBurst($('#cashGo'), v); toast(`+${v} points encaissés`); setTimeout(() => view === 'garage' && viewGarage(), 950); };
+  clearInterval(window.cashTmr); window.cashTmr = setInterval(() => { if (view !== 'garage' || !$('#cashV')) return clearInterval(window.cashTmr); const v = cashNow(); $('#cashV').textContent = v; $('#cashB').style.width = v / (CASH_CAP_H * cashRate()) * 100 + '%'; $('#cashGo').disabled = !v; const f = cashFullIn(); $('#cashT').textContent = `${cashRate()} pts / heure · ${f ? 'pleine dans ' + fmt(f).replace(/ \d+s$/, '') : 'pleine : encaisse !'}`; }, 5000);
+  if (!loginShown && !loginState().claimed && st.tuto) { loginShown = true; setTimeout(() => view === 'garage' && !document.querySelector('.modal,.scene,.coach') && loginModal(), 700); }
   $('#tRoute').onclick = () => route('route'); $('#tCol').onclick = () => { colTab = 0; route('collection'); };
   bindMissions($('#main')); $('#tutoB').onclick = startTuto;
   $('#main').querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { colTab = +b.dataset.cl; route('collection'); });
@@ -396,7 +480,7 @@ const RULINGS = {
   95: "À valider : la seule capacité d'Eudora étant Bouton Secret, l'effet de répétition n'a pour l'instant aucune cible.",
 };
 const SELF_NEXT = new Set([4, 7, 11, 14, 16, 18, 47, 59, 61, 67, 68, 71, 78, 80, 81, 86, 87, 92, 96, 97]);
-function cardModal(n) {
+function cardModal(n, tab) {
   const c = cardOf(n), o = owned(n);
   const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
   const ab = AB[c.n]; const isP = n !== 'H';
@@ -408,12 +492,13 @@ function cardModal(n) {
     <div class="info">
       <h2>${o ? esc(c.name) : 'Carte non obtenue'}</h2>
       <div class="sub">${n === 'H' ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · rejoint n\'importe quel clan' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
-      ${o ? `${isP ? upgradeHTML(n) : ''}
+      ${o && isP ? `<div class="ctabs" role="tablist"><button role="tab" data-tab="card" aria-selected="${tab !== 'evo'}">Carte</button><button role="tab" data-tab="evo" aria-selected="${tab === 'evo'}">Évolution <span class="evbadge">Niv. ${lvOf(n)}</span>${upgCost(n) && owned(n) - 1 >= upgCost(n).d && st.points >= upgCost(n).p ? '<em class="dot"></em>' : ''}</button></div><div class="tabp" data-p="evo" ${tab === 'evo' ? '' : 'hidden'}>${upgradeHTML(n)}</div>` : ''}
+      ${o ? `<div class="tabp" data-p="card" ${tab === 'evo' && isP ? 'hidden' : ''}>
       <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
       ${RULINGS[c.n] !== undefined && isP ? `<div class="rule">${esc(RULINGS[c.n])}</div>` : ''}
       ${isP && SELF_NEXT.has(c.n) ? '<div class="rule">Interprétation : ce bonus que le pilote se donne compte à partir de son prochain tour.</div>' : ''}
       <p class="note">Moto : ${esc(c.moto)} · ${esc(c.col)} · ${esc(c.sign)}</p>
-      <p class="note">Exemplaires : <b>${o}</b>${nums.length ? ` · numéro${nums.length > 1 ? 's' : ''} ${nums.map(x => x + '/10').join(', ')}` : ''}</p>`
+      <p class="note">Exemplaires : <b>${o}</b>${nums.length ? ` · numéro${nums.length > 1 ? 's' : ''} ${nums.map(x => x + '/10').join(', ')}` : ''}</p>${o > 1 && DUST[c.rar] && isP ? '<p class="note">Garde tes doublons si tu veux faire évoluer cette carte : chaque niveau en consomme.</p>' : ''}</div>`
       : `<p class="note">${n === 'H' ? 'Une carte ultra-secrète se cache ici… 1 chance sur 5 000 par booster.' : n === 0 ? 'La carte la plus rare du jeu : 1 chance sur 20 000 par booster.' : 'Tire-la en booster ou obtiens-la avec tes points de garage.'}</p>`}
       <div class="acts">${!o && price ? `<button class="btn" id="buy" ${st.points >= price ? '' : 'disabled'}>Obtenir · ${price} points</button>` : ''}
         ${o > 1 && DUST[c.rar] ? `<button class="btn ghost" id="dust">Recycler 1 doublon (+${DUST[c.rar]})</button>` : ''}
@@ -424,7 +509,7 @@ function cardModal(n) {
   const close = () => { m.remove(); if (view === 'collection') viewCollection(); };
   m.addEventListener('click', e => { if (e.target === m) close(); });
   $('#cls', m).onclick = close; $('#zm', m).onclick = () => $('#zm', m).classList.toggle('back');
-  if (o && isP) bindUpgrade(m, n);
+  if (o && isP) { bindUpgrade(m, n); m.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { m.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); m.querySelectorAll('.tabp').forEach(p => p.hidden = p.dataset.p !== b.dataset.tab); $('#dust', m) && ($('#dust', m).hidden = b.dataset.tab === 'evo'); }); if (tab === 'evo' && $('#dust', m)) $('#dust', m).hidden = true; }
   const bu = $('#buy', m); if (bu) bu.onclick = () => { st.points -= price; st.coll[n] = 1; save(); m.remove(); revealCards([n], 'Nouvelle carte', () => route(view)); };
   const du = $('#dust', m); if (du) du.onclick = () => { st.coll[n]--; st.points += DUST[c.rar]; save(); hdr(); toast(`+${DUST[c.rar]} points`); m.remove(); cardModal(n); };
   document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
@@ -439,23 +524,44 @@ const pilotLv = () => lvlOf(st.xp);
 const budget = () => RACE.budgetFor(pilotLv());
 const stars5 = lv => '★'.repeat(lv) + '☆'.repeat(RACE.MAXLV - lv);
 function upgCost(n) { const lv = lvOf(n); if (lv >= RACE.MAXLV) return null; const u = RACE.UPG[lv + 1]; const m = RACE.RMUL[byId[n].rar]; return { d: u.d, p: u.p * m, lv: lv + 1 }; }
+const TICO = { moteur: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 10h3l2-3h5l2 3h4v7h-4l-2 2H9l-2-2H4z"/><path d="M10 12h4"/></svg>',
+  chassis: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="16" r="3"/><circle cx="18" cy="16" r="3"/><path d="M6 16 10 8h5l3 8M10 8 8 5H6M15 8l1-3h2"/></svg>',
+  pilote: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13a7 7 0 0 1 14 0v3H5z"/><path d="M5 13h14M9 16v3h6v-3"/></svg>' };
+const SLBL = { P: 'Puissance', V: 'Vitesse', D: 'Défense', I: 'Instinct', M: 'Maîtrise' };
 function upgradeHTML(n) {
-  const lv = lvOf(n), u = upgCost(n), r = rcard(n), c = byId[n];
-  const stat = k => { const d = r[k] - c[k]; return `<div><b>${r[k]}</b>${SN[k]}${d ? `<small class="up">+${d}</small>` : ''}</div>`; };
-  const can = u && owned(n) - 1 >= u.d && st.points >= u.p;
-  return `<div class="upg"><div class="lvl"><span class="lst">${stars5(lv)}</span> Niveau ${lv} / ${RACE.MAXLV}${tunesOf(n).length ? ` · ${tunesOf(n).map(t => RACE.TUNES[t].nm).join(', ')}` : ''}</div>
-    <div class="stats">${['P', 'V', 'D', 'I', 'M'].map(stat).join('')}</div>
-    ${u ? `<p class="note">Passer au niveau ${u.lv} : <b>${u.d} doublon${u.d > 1 ? 's' : ''}</b> de cette carte et <b>${u.p} points</b>. Tu as ${owned(n) - 1} doublon${owned(n) - 1 > 1 ? 's' : ''} et ${st.points} points. Choisis le réglage :</p>
-    <div class="tunes">${Object.keys(RACE.TUNES).map(k => `<button class="op" data-tune="${k}" ${can ? '' : 'disabled'}><b>${RACE.TUNES[k].nm}</b><small>${RACE.TUNES[k].d}</small></button>`).join('')}</div>`
-    : '<p class="note">Niveau maximum atteint.</p>'}
+  const lv = lvOf(n), u = upgCost(n), r = rcard(n), c = byId[n], dup = owned(n) - 1, mul = RACE.RMUL[c.rar], tl = tunesOf(n);
+  const node = l => { const U = RACE.UPG[l]; const done = l <= lv, next = l === lv + 1;
+    return `<div class="evn ${done ? 'done' : next ? 'next' : ''}"><i>${done ? '★' : l}</i><b>Niv. ${l}</b><small>${l === 1 ? 'Base' : done ? esc(RACE.TUNES[tl[l - 2]].nm) : `${U.d} doublon${U.d > 1 ? 's' : ''}<br>${U.p * mul} pts`}</small></div>`; };
+  const stat = k => { const d = r[k] - c[k]; return `<div class="evs" data-k="${k}"><span>${SLBL[k]}</span><div class="evb"><i class="b0" style="width:${c[k] / 1.2}%"></i><i class="b1" style="left:${c[k] / 1.2}%;width:${d / 1.2}%"></i><i class="b2" style="left:${r[k] / 1.2}%;width:0"></i></div><b>${r[k]}</b><small class="up">${d ? '+' + d : ''}</small><small class="pv"></small></div>`; };
+  const res = (lbl, have, need) => `<div class="evr ${have >= need ? 'ok' : ''}"><span>${lbl}</span><div class="evb"><i style="width:${Math.min(100, have / need * 100)}%"></i></div><b>${have} / ${need}</b></div>`;
+  return `<div class="evo">
+    <div class="evhead"><div class="evlv"><small>Niveau</small><b>${lv}</b><span>/ ${RACE.MAXLV}</span></div><div><div class="evst">${stars5(lv)}</div><div class="note">${tl.length ? 'Réglages : ' + tl.map(t => RACE.TUNES[t].nm).join(' · ') : 'Aucun réglage pour l\'instant'}</div></div></div>
+    <div class="evtrack">${[1, 2, 3, 4, 5].map(node).join('<span class="evl"></span>')}</div>
+    <div class="evsec">Statistiques en course</div>
+    <div class="evstats">${['P', 'V', 'D', 'I', 'M'].map(stat).join('')}</div>
+    ${u ? `<div class="evsec">Passer au niveau ${u.lv}</div>
+    <div class="evres">${res('Doublons de cette carte', dup, u.d)}${res('Points de garage', st.points, u.p)}</div>
+    <div class="evsec">Choisis le réglage</div>
+    <div class="tunes evt">${Object.keys(RACE.TUNES).map(k => `<button class="op" data-tune="${k}">${TICO[k]}<b>${RACE.TUNES[k].nm}</b><small>${Object.entries(RACE.TUNES[k].s).map(([a, v]) => `+${v} ${SLBL[a]}`).join('<br>')}</small></button>`).join('')}</div>
+    <button class="btn" id="evGo" disabled>Choisis un réglage</button>
+    ${dup < u.d ? `<p class="note">Il te manque ${u.d - dup} doublon${u.d - dup > 1 ? 's' : ''} : tire-${u.d - dup > 1 ? 'les' : 'le'} en booster ou gagne-${u.d - dup > 1 ? 'les' : 'le'} en course.</p>` : ''}${st.points < u.p ? `<p class="note">Il te manque ${u.p - st.points} points de garage : caisse du garage, prime du jour, trophées et courses en rapportent.</p>` : ''}`
+    : '<div class="evmax">Niveau maximum atteint : ce pilote est au top de sa forme.</div>'}
     <p class="note">Coût dans le budget d'équipe : <b>${costOf(n)}</b> (fixe, quel que soit le niveau).</p></div>`;
 }
 function bindUpgrade(m, n) {
+  let pick = null; const go = $('#evGo', m);
+  const prev = t => { const add = t ? RACE.TUNES[t].s : {}; const r = rcard(n);
+    m.querySelectorAll('.evs').forEach(e => { const k = e.dataset.k, d = add[k] || 0; e.querySelector('.b2').style.width = d / 1.2 + '%'; e.querySelector('.pv').textContent = d ? '+' + d : ''; e.classList.toggle('pre', !!d); }); };
   m.querySelectorAll('[data-tune]').forEach(b => b.onclick = () => {
-    const u = upgCost(n); if (!u || owned(n) - 1 < u.d || st.points < u.p) return;
-    st.coll[n] -= u.d; st.points -= u.p; st.tunes = st.tunes || {}; st.tunes[n] = tunesOf(n).concat([b.dataset.tune]);
-    track('upg'); save(); hdr(); sfx('rare'); toast(`${byId[n].name} passe au niveau ${lvOf(n)} !`); m.remove(); cardModal(n);
+    pick = b.dataset.tune; m.querySelectorAll('[data-tune]').forEach(x => x.setAttribute('aria-pressed', x === b)); prev(pick);
+    const u = upgCost(n), ok = u && owned(n) - 1 >= u.d && st.points >= u.p;
+    go.disabled = !ok; go.textContent = ok ? `Faire évoluer · ${RACE.TUNES[pick].nm}` : 'Ressources insuffisantes'; sfx('flip');
   });
+  if (go) go.onclick = () => {
+    const u = upgCost(n); if (!pick || !u || owned(n) - 1 < u.d || st.points < u.p) return;
+    st.coll[n] -= u.d; st.points -= u.p; st.tunes = st.tunes || {}; st.tunes[n] = tunesOf(n).concat([pick]);
+    track('upg'); save(); hdr(); sfx('rare'); toast(`${byId[n].name} passe au niveau ${lvOf(n)} !`); m.remove(); cardModal(n, 'evo');
+  };
 }
 
 /* ---------- La Course : préparation de l'équipe ---------- */
@@ -670,13 +776,23 @@ function matchFinish() {
     const xp = w === 0 ? (L === 'legende' ? 60 : L === 'run' ? 40 : 20) : 15; addXp(xp); rew.push(`+${xp} XP`);
   }
   if (w === 0 && wins === 5) track('sweep');
+  if (MCTX.kind !== 'tuto') {
+    st.rbd = st.rbd || '';
+    if (w === 0) {
+      if (wins === 5) st.stats.sweeps = (st.stats.sweeps || 0) + 1;
+      st.streak = (st.streak || 0) + 1; st.stats.best = Math.max(st.stats.best || 0, st.streak);
+      if (st.rbd !== today()) { st.rbd = today(); st.points += 30; rew.push('1re victoire du jour : +30 points'); }
+      if (wins === 5) { st.points += 20; rew.push('Grand chelem 5-0 : +20 points'); }
+      if (st.streak >= 3) { const b = Math.min(50, 10 * (st.streak - 2)); st.points += b; rew.push(`Série de ${st.streak} victoires : +${b} points`); }
+    } else st.streak = 0;
+  }
   if (w === 0) starsTxt = `<div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 250}ms">★</span>`).join('')}</div>`;
   save(); hdr(); sfx(w === 0 ? 'win' : 'lose');
   const e = document.createElement('div'); e.className = 'end' + (w === 1 ? ' lose' : '');
   const lvlP = MCTX.kind === 'route' ? (MCTX.lvl || 'run') : MCTX.kind === 'tuto' ? 'balade' : (MCTX.lvl || 'run');
   const cards = picks ? rewardPool(lvlP) : [];
   e.innerHTML = `<div class="endin"><h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2>${starsTxt}<p class="note">${wins} épreuve${wins > 1 ? 's' : ''} gagnée${wins > 1 ? 's' : ''} sur 5</p>
-    <p style="font-weight:800;color:var(--gold2);font-size:18px">${rew.map(esc).join(' · ')}</p>
+    <div class="rews">${rew.map(r => `<span>${esc(r)}</span>`).join('')}</div>
     ${picks ? `<p class="pickt" id="pickt">Retourne ${picks} carte${picks > 1 ? 's' : ''} : elle${picks > 1 ? 's' : ''} rejoin${picks > 1 ? 'nent' : 't'} ta collection</p>
     <div class="pickg">${cards.map((n, i) => `<button class="pk" data-i="${i}"><div class="flip"><img src="${back(n)}" alt="Carte cachée"><img class="fc" src="${img(n)}" alt="${esc(byId[n].name)}"></div></button>`).join('')}</div>` : '<p class="note">Gagne au moins 3 épreuves pour retourner des cartes.</p>'}
     <div class="acts" style="justify-content:center" id="eActs" ${picks ? 'hidden' : ''}>${MCTX.kind === 'tuto' ? '<button class="btn" id="eT">Continuer la visite</button>' : `<button class="btn red" id="eR">${MCTX.kind === 'route' ? (w === 0 ? 'Route des Clans' : 'Réessayer') : 'Revanche'}</button><button class="btn ghost" id="eQ">Retour</button>`}</div></div>`;
