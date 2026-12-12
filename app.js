@@ -1296,5 +1296,34 @@ async function navTour() {
   requestAnimationFrame(frame);
 })();
 
+/* ---------- repères de défilement ---------- */
+(function scrollCues() {
+  const prog = document.createElement('div'); prog.className = 'sprog'; prog.innerHTML = '<i></i>';
+  const fade = document.createElement('div'); fade.className = 'sfade';
+  const hint = document.createElement('button'); hint.className = 'shint'; hint.type = 'button';
+  hint.innerHTML = '<span>Fais défiler</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+  const up = document.createElement('button'); up.className = 'stop'; up.type = 'button'; up.setAttribute('aria-label', 'Revenir en haut');
+  up.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg>';
+  document.body.append(fade, hint, up); (document.querySelector('.top') || document.body).appendChild(prog);
+  hint.onclick = () => scrollBy({ top: innerHeight * .7, behavior: 'smooth' });
+  up.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+  let raf = 0;
+  const upd = () => {
+    raf = 0;
+    const max = document.documentElement.scrollHeight - innerHeight, y = scrollY;
+    const scene = document.querySelector('.scene,.modal,.duel3d,.rscene');
+    const more = max > 40 && y < max - 30 && !scene;
+    prog.firstChild.style.width = max > 0 ? Math.min(100, y / max * 100) + '%' : '0';
+    prog.classList.toggle('on', max > 40 && !scene);
+    fade.classList.toggle('on', more);
+    hint.classList.toggle('on', more && y < 120);
+    up.classList.toggle('on', y > innerHeight * .9 && !scene);
+  };
+  const req = () => { if (!raf) raf = requestAnimationFrame(upd); };
+  addEventListener('scroll', req, { passive: true }); addEventListener('resize', req);
+  new MutationObserver(req).observe(document.body, { childList: true, subtree: true });
+  window.scrollCue = req;
+})();
+
 boot();
 }
