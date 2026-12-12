@@ -341,18 +341,66 @@ let tmr = 0;
 function packHTML() { return `<div class="pack" id="pack"><img class="lg" src="img/logo.webp" alt="BIKER DOGZ"><div class="meds">${[1, 2, 3, 4, 5].map(i => `<img src="img/m${i}.webp" alt="">`).join('')}</div><div class="lbl">BOOSTER · 5 CARTES</div></div>`; }
 function viewBoosters() {
   clearInterval(tmr);
-  const p = packs();
-  $('#main').innerHTML = `<section class="view"><div class="pk-stage">${packHTML()}
-    <div><div class="note">Boosters disponibles : <b style="color:var(--gold2)">${st.free.stock}</b> gratuit${st.free.stock > 1 ? 's' : ''}${st.bonus ? ` + <b style="color:var(--gold2)">${st.bonus}</b> gagné${st.bonus > 1 ? 's' : ''} en combat` : ''}</div>
-    <div id="nx" class="note"></div></div>
-    <button class="btn" id="open" ${p ? '' : 'disabled'}>${p ? 'Ouvrir le booster' : 'Aucun booster disponible'}</button>
-    <details style="width:100%;max-width:560px;text-align:left"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700">Probabilités de tirage</summary>${oddsTable()}</details>
-    <div class="sec" style="width:100%;max-width:560px;text-align:left"><h2>Recycler les doublons</h2><p class="note">Chaque doublon rapporte des points de garage. Avec ces points, tu choisis une carte précise dans ta collection.</p>${dustBlock()}</div>
-  </div></section>`;
-  const nx = $('#nx'); const upd = () => { const ms = nextFreeIn(); nx.innerHTML = ms ? `Prochain booster gratuit dans <span class="timer">${fmt(ms)}</span>` : 'Stock de boosters gratuits plein (2 maximum)'; if (!ms && $('#open') && $('#open').disabled) route('boosters'); hdr(); };
-  upd(); tmr = setInterval(() => { if (view !== 'boosters' || !document.body.contains(nx)) return clearInterval(tmr); upd(); }, 1000);
+  const p = packs(), fs = st.free.stock, ms0 = nextFreeIn();
+  const R = 52, C = 2 * Math.PI * R;
+  const slot = i => i < fs ? `<div class="bslot on"><div class="minipk"><img src="img/logo.webp" alt=""></div><small>Gratuit</small></div>` : `<div class="bslot"><div class="bempty">${i === fs ? '<span id="slotPct">0 %</span>' : ''}</div><small>${i === fs ? 'En charge' : 'Vide'}</small></div>`;
+  const d = dupes();
+  $('#main').innerHTML = `<section class="view boo">
+    <h2 class="sh">Le comptoir à boosters</h2>
+    <div class="bstage">
+      <div class="lamp" aria-hidden="true"></div>
+      <div class="sparks" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i style="--x:${8 + i * 10.5}%;--d:${(i * 0.37) % 2.4}s;--s:${0.6 + (i % 3) * 0.3}"></i>`).join('')}</div>
+      <div class="pk3dw"><div class="pk3d ${p ? 'can' : 'off'}" id="pk3d" role="button" tabindex="0" aria-label="${p ? 'Ouvrir un booster' : 'Aucun booster disponible'}">${packHTML()}<i class="pkshine"></i>${p ? `<em class="pkcount">×${p}</em>` : ''}</div></div>
+      <div class="ped" aria-hidden="true"></div>
+      <p class="bhint">${p ? 'Touche le booster pour l\'ouvrir' : 'Plus de booster pour l\'instant'}</p>
+    </div>
+    <button class="btn bopen" id="open" ${p ? '' : 'disabled'}>${p ? 'Ouvrir un booster' : 'Aucun booster disponible'}</button>
+    <div class="bgrid">
+      <div class="bpanel"><div class="bph"><b>Ton stock</b><span>${p} booster${p > 1 ? 's' : ''} à ouvrir</span></div>
+        <div class="bstock">
+          <div class="bslots">${slot(0)}${slot(1)}</div>
+          <div class="bclock"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" class="gtr"/><circle cx="60" cy="60" r="${R}" class="gfl" id="clkR" style="stroke-dasharray:${C};stroke-dashoffset:${C}"/></svg>
+            <div class="bct"><small id="clkL">${ms0 ? 'Prochain dans' : 'Stock plein'}</small><b id="clkT">${ms0 ? fmt(ms0).replace(/ \d+s$/, '') : '2 / 2'}</b><small id="clkS">${ms0 ? fmt(ms0).match(/\d+s$/)[0] : 'Ouvre-en un !'}</small></div></div>
+        </div>
+        ${st.bonus ? `<div class="bwon"><span class="minipk sm"><img src="img/logo.webp" alt=""></span><span><b>+${st.bonus} booster${st.bonus > 1 ? 's' : ''} gagné${st.bonus > 1 ? 's' : ''}</b> en jouant, en plus de la limite de 2.</span></div>` : ''}
+        <p class="note">Un booster gratuit toutes les 12 heures, 2 en réserve au maximum : passe au moins une fois par jour pour ne rien perdre.</p></div>
+      <div class="bpanel"><div class="bph"><b>Gagner plus de boosters</b></div>
+        <div class="bways">
+          <div><i>⏱</i><b>Toutes les 12 h</b><span>Gratuit, 2 en réserve</span></div>
+          <div><i>✓</i><b>Missions du jour</b><span>Les 3 réussies : +1</span></div>
+          <div><i>★</i><b>Niveau de pilote</b><span>+1 à chaque niveau</span></div>
+          <div><i>⚑</i><b>Route des Clans</b><span>Étapes et boss</span></div>
+          <div><i>7</i><b>Prime du jour</b><span>+1 au 7e jour</span></div>
+          <div><i>♛</i><b>The King</b><span>+5 si tu le bats</span></div>
+        </div></div>
+    </div>
+    <div class="bpanel"><div class="bph"><b>Recycler les doublons</b>${d.n ? `<span>${d.n} doublon${d.n > 1 ? 's' : ''} · ${d.pts} points</span>` : ''}</div>
+      ${d.n ? `<div class="brec"><div class="cic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4l3-5M17 19h3l-3-5M12 4l2 4h-4z"/><path d="M7 14 4 9l4-1M17 14l3-5-4-1M9 19h6"/></svg></div><div><b>+${d.pts} points</b><p class="note">Garde ceux dont tu as besoin pour faire évoluer tes cartes : le recyclage en masse les retire tous (1 exemplaire est toujours conservé). Pour recycler carte par carte, ouvre-la dans la Collection.</p></div></div><button class="btn ghost" id="recy">Recycler tous les doublons</button>`
+      : '<p class="note">Aucun doublon pour l\'instant. The King et la carte Hommage ne se recyclent jamais.</p>'}</div>
+    <details class="bpanel bodds"><summary><b>Probabilités de tirage</b><span>Voir le détail</span></summary>${oddsTable()}</details>
+  </section>`;
+  const upd = () => {
+    const ms = nextFreeIn(); const f = st.free.stock;
+    const pr = f >= FREE_MAX ? 1 : 1 - ms / H12;
+    const r = $('#clkR'); if (!r) return; r.style.strokeDashoffset = C * (1 - pr);
+    $('#clkL').textContent = ms ? 'Prochain dans' : 'Stock plein';
+    $('#clkT').textContent = ms ? fmt(ms).replace(/ \d+s$/, '') : '2 / 2';
+    $('#clkS').textContent = ms ? fmt(ms).match(/\d+s$/)[0] : 'Ouvre-en un !';
+    const sp = $('#slotPct'); if (sp) sp.textContent = Math.floor(pr * 100) + ' %';
+    if (f !== fs) route('boosters'); hdr();
+  };
+  requestAnimationFrame(upd); tmr = setInterval(() => { if (view !== 'boosters' || !$('#clkR')) return clearInterval(tmr); upd(); }, 1000);
   $('#open').onclick = openPack;
-  const rb = $('#recy'); if (rb) rb.onclick = recycleAll;
+  const pk = $('#pk3d');
+  if (pk) {
+    let drag = null;
+    pk.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, m: 0 }; pk.classList.add('held'); pk.setPointerCapture(e.pointerId); });
+    pk.addEventListener('pointermove', e => { if (!drag) return; const b = pk.getBoundingClientRect(); const dx = (e.clientX - b.left) / b.width - .5, dy = (e.clientY - b.top) / b.height - .5; drag.m = Math.max(drag.m, Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y)); pk.style.transform = `rotateY(${dx * 36}deg) rotateX(${-dy * 26}deg) scale(1.03)`; });
+    const end = () => { if (!drag) return; const tap = drag.m < 8; drag = null; pk.classList.remove('held'); pk.style.transform = ''; if (tap && packs()) openPack(); else if (tap) toast('Plus de booster : reviens quand le compteur est plein'); };
+    pk.addEventListener('pointerup', end); pk.addEventListener('pointercancel', () => { drag = null; pk.classList.remove('held'); pk.style.transform = ''; });
+    pk.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && packs()) { e.preventDefault(); openPack(); } });
+  }
+  const rb = $('#recy'); if (rb) rb.onclick = () => { if (rb.dataset.ok) return recycleAll(); rb.dataset.ok = 1; rb.className = 'btn red'; rb.textContent = `Confirmer : recycler ${d.n} doublon${d.n > 1 ? 's' : ''}`; setTimeout(() => { if (document.body.contains(rb)) { delete rb.dataset.ok; rb.className = 'btn ghost'; rb.textContent = 'Recycler tous les doublons'; } }, 4000); };
 }
 function oddsTable() {
   const cols = ['Commune', 'Rare', 'Épique', 'Ultra Rare', 'Légendaire'];
