@@ -147,7 +147,7 @@ const ico = { fuel: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
 let view = 'garage';
 function route(v) {
   if (v) view = v;
-  for (const b of document.querySelectorAll('.nav button')) b.setAttribute('aria-current', b.dataset.go === (view === 'route' || view === 'tactique' ? 'combat' : view) ? 'page' : 'false');
+  for (const b of document.querySelectorAll('.nav button')) b.setAttribute('aria-current', b.dataset.go === (view === 'tactique' ? 'combat' : view) ? 'page' : 'false');
   if (view !== 'combat' && view !== 'route') pendingRoute = null;
   if (view === 'tactique') pendingRoute = null;
   hdr();
@@ -180,36 +180,75 @@ function viewStarter() {
 }
 
 /* ---------- Garage ---------- */
+function ring(pct, label, sub, col) {
+  const r = 34, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, pct));
+  const ticks = Array.from({ length: 24 }, (_, i) => { const t = i / 24 * Math.PI * 2; return `<line x1="${44 + Math.cos(t) * 40}" y1="${44 + Math.sin(t) * 40}" x2="${44 + Math.cos(t) * (i % 6 ? 38 : 36)}" y2="${44 + Math.sin(t) * (i % 6 ? 38 : 36)}"/>`; }).join('');
+  return `<div class="gauge"><svg viewBox="0 0 88 88" aria-hidden="true"><g class="tk">${ticks}</g><circle cx="44" cy="44" r="${r}" class="gtr"/><circle cx="44" cy="44" r="${r}" class="gfl" style="stroke:${col || 'url(#gGold)'};stroke-dasharray:${c};--off:${c * (1 - v / 100)};stroke-dashoffset:${c}"/></svg><b>${label}</b><span>${sub}</span></div>`;
+}
 function viewGarage() {
   const have = CARDS.filter(c => owned(c.n)).length + (st.hom.length ? 1 : 0);
   const pct = Math.round(have / 102 * 100);
-  const fanIds = ownedSet().map(k => k === 'H' ? 'H' : +k).sort((a, b) => rk(b) - rk(a)).slice(0, 5);
-  const p = packs();
-  $('#main').innerHTML = `<section class="view">
-    <div class="hero"><div><h1>Ton garage</h1><p>Ouvre tes boosters, complète les 5 clans, fais monter tes cartes de niveau et lance tes pilotes en course. Un booster gratuit toutes les 12 heures, et des cartes à gagner à chaque victoire.</p>
-      <div class="acts"><button class="btn" id="goPk">${p ? `Ouvrir un booster (${p})` : 'Voir les boosters'}</button><button class="btn red" id="goFight">Courir</button></div></div>
-      <div class="fan" aria-hidden="true">${fanIds.map((n, i) => `<img src="${img(n, 1)}" alt="" style="transform:translate(-50%,-50%) rotate(${(i - (fanIds.length - 1) / 2) * 11}deg) translateY(${Math.abs(i - (fanIds.length - 1) / 2) * 10}px)">`).join('')}</div></div>
-    <div class="tiles">
-      <div class="tile"><b>${have}<small style="font-size:16px;color:var(--mute)"> / 102</small></b><span>Cartes collectionnées</span><div class="bar"><i style="width:${pct}%"></i></div></div>
-      <div class="tile"><b>${st.points}</b><span>Points de garage</span></div>
-      <div class="tile"><b>Niv. ${lvlOf(st.xp)}</b><span>Pilote · ${st.xp || 0} XP</span></div>
-      <div class="tile"><b>${st.stats.w}<small style="font-size:16px;color:var(--mute)"> V · ${st.stats.l} D</small></b><span>Victoires</span></div>
-      <div class="tile"><b>${st.stats.packs}</b><span>Boosters ouverts</span></div>
+  const ids = ownedSet().map(k => k === 'H' ? 'H' : +k).sort((a, b) => rk(b) - rk(a));
+  const star = ids.length ? ids[0] : null, sc = star === null ? null : cardOf(star);
+  const racer = ids.find(n => n !== 'H') ?? 1;
+  const p = packs(), lv = lvlOf(st.xp), xp = st.xp || 0, cur = 60 * (lv - 1) ** 2, nxt = 60 * lv ** 2;
+  const xpPct = Math.round((xp - cur) / (nxt - cur) * 100);
+  const nm = WEB && fbUser && fbUser.displayName ? fbUser.displayName.split(' ')[0] : 'Pilote';
+  const D = daily(), mDone = D.ids.filter(id => D.got[id]).length;
+  const games = st.stats.w + st.stats.l, wr = games ? Math.round(st.stats.w / games * 100) : 0;
+  const nf = nextFreeIn();
+  const clanOf = sc && sc.cl ? CLANS[sc.cl].nm : sc && star === 0 ? 'Les 5 clans' : 'Le Créateur';
+  $('#main').innerHTML = `<section class="view gar">
+    <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs></svg>
+    <div class="plate">
+      <div class="pmed"><img src="img/m${st.starter || 0}.webp" alt=""></div>
+      <div class="pinfo"><small>Pilote du club</small><b>${esc(nm)}</b><div class="xpb"><i style="width:${xpPct}%"></i></div><span>${xp} XP · encore ${nxt - xp} XP pour le niveau ${lv + 1} (+1 booster)</span></div>
+      <div class="plv"><small>Niv.</small><b>${lv}</b></div>
     </div>
-    <div class="sec"><h2>Missions du jour</h2>${missionsHTML()}</div>
-    <div class="sec"><button class="routeCta" id="goRoute2"><img src="img/m0.webp" alt=""><div><b>Route des Clans</b><span>Affronte les 5 clans étape par étape jusqu'à leurs Légendaires, puis The King.</span></div><span class="chip">${routeStars()} ★</span></button></div>
-    <div class="sec"><h2>Les 5 clans</h2><div class="clanrow">${[1, 2, 3, 4, 5].map(i => { const n = CARDS.filter(c => c.cl === i && owned(c.n)).length; return `<button class="cl" data-cl="${i}"><img src="img/m${i}.webp" alt=""><b style="color:${CLANS[i].c}">${CLANS[i].nm}</b>${n} / 20</button>`; }).join('')}</div></div>
-    <div class="sec"><h2>Apprendre à jouer</h2><p class="note">Une course d'entraînement guidée pas à pas : épreuves, placement des pilotes, récompenses.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
-    <div class="sec"><h2>Règles du jeu</h2><p class="note">Le livret de règles v1 s'applique. Les capacités au texte ambigu suivent les interprétations validées : voir chaque carte dans la collection.</p>
-      ${WEB ? '' : '<p><a href="https://claude.ai/artifact/3zfbmRMVfqxYtaD71uLff4" style="color:var(--gold2)">Ouvrir le livret de règles</a></p>'}</div>
-    <div class="sec"><h2>${WEB ? 'Mon compte' : 'Transférer ma progression'}</h2>${WEB ? `<p class="note">Connecté avec Google : <b>${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}</b>${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}. Ta progression est enregistrée en ligne automatiquement.</p><div class="acts"><button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
-    <details class="reset"><summary>Recommencer à zéro</summary><p class="note">Efface toute ta collection, tes points et tes victoires.</p><button class="btn ghost" id="rst">Tout effacer</button> <span id="rstC"></span></details>
+    <div class="ggrid"><div>
+    ${sc ? `<div class="show">
+      <div class="lamp" aria-hidden="true"></div>
+      <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}"><i class="holo"></i><i class="glint"></i></div></div>
+      <div class="ped" aria-hidden="true"></div>
+      <div class="showcap"><span class="rb" style="color:${RCOL[sc.rar]};border-color:${RCOL[sc.rar]}">${esc(sc.rar)}</span><b>${esc(sc.name)}</b><small>${star === 'H' ? 'Collector' : 'N°' + pad(star)} · ${esc(clanOf)}</small></div>
+    </div>` : ''}
+    <div class="acts big"><button class="btn" id="goPk">${p ? `Ouvrir un booster (${p})` : 'Voir les boosters'}</button><button class="btn red" id="goFight">Courir</button></div>
+    </div><div>
+    <div class="gtiles">
+      <button class="gt" id="tPk"><div class="gimg"><div class="minipk"><img src="img/logo.webp" alt=""></div></div><b>Boosters</b><span>${p ? `${p} à ouvrir` : nf ? 'Prochain dans ' + fmt(nf).replace(/ \d+s$/, '') : 'Stock plein'}</span>${p ? `<em class="badge">${p}</em>` : ''}</button>
+      <button class="gt" id="tRace"><div class="gimg"><img class="rider" src="img/s/${pad(racer)}.webp" alt=""></div><b>Course</b><span>${st.stats.w} victoire${st.stats.w > 1 ? 's' : ''} · ${st.stats.l} défaite${st.stats.l > 1 ? 's' : ''}</span></button>
+      <button class="gt" id="tRoute"><div class="gimg"><img class="med" src="img/m0.webp" alt=""></div><b>Route des Clans</b><span>${routeStars()} ★ · jusqu'à The King</span></button>
+      <button class="gt" id="tCol"><div class="gimg"><div class="minicards">${ids.slice(0, 3).map(n => `<img src="${img(n)}" alt="">`).join('')}</div></div><b>Collection</b><span>${have} / 102 cartes</span></button>
+    </div>
+    <div class="gauges">${ring(pct, pct + ' %', 'Collection')}${ring(wr, wr + ' %', 'Victoires', '#5fd38a')}${ring(mDone / 3 * 100, mDone + ' / 3', 'Missions', '#ff5a5f')}</div>
+    </div></div>
+    <div class="sec"><h2 class="sh">Missions du jour</h2><div class="mwrap">${missionsHTML()}</div></div>
+    <div class="sec"><h2 class="sh">Les 5 clans</h2><div class="clans">${[1, 2, 3, 4, 5].map(i => { const n = CARDS.filter(c => c.cl === i && owned(c.n)).length; return `<button class="clm" data-cl="${i}" style="--c:${CLANS[i].c};--p:${n / 20 * 100}%"><span class="rg"><img src="img/m${i}.webp" alt=""></span><b>${CLANS[i].nm}</b><small>${n} / 20</small></button>`; }).join('')}</div></div>
+    <div class="sec"><h2 class="sh">L'atelier</h2><div class="atel">
+      <div class="ap"><b>Apprendre à jouer</b><p class="note">Une course d'entraînement guidée pas à pas.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
+      <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts"><button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
+      <div class="ap"><b>Règles du jeu</b><p class="note">Le livret de règles v1 s'applique. Les capacités au texte ambigu suivent les interprétations validées : voir chaque carte dans la collection.</p>${WEB ? '' : '<p><a href="https://claude.ai/artifact/3zfbmRMVfqxYtaD71uLff4" style="color:var(--gold2)">Ouvrir le livret de règles</a></p>'}</div>
+    </div>
+    <details class="reset"><summary>Recommencer à zéro</summary><p class="note">Efface toute ta collection, tes points et tes victoires.</p><button class="btn ghost" id="rst">Tout effacer</button> <span id="rstC"></span></details></div>
   </section>`;
-  $('#goPk').onclick = () => route('boosters'); $('#goRoute2').onclick = () => route('route'); bindMissions($('#main')); $('#tutoB').onclick = startTuto; $('#goFight').onclick = () => route('combat');
+  $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
+  $('#tRoute').onclick = () => route('route'); $('#tCol').onclick = () => { colTab = 0; route('collection'); };
+  bindMissions($('#main')); $('#tutoB').onclick = startTuto;
   $('#main').querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { colTab = +b.dataset.cl; route('collection'); });
   if (WEB) $('#logout').onclick = () => window.BDFB.logout();
   else $('#xfer').onclick = () => { const c = xferCode(st); $('#xferBox').innerHTML = `<textarea readonly rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace">${c}</textarea><div class="acts"><button class="btn" id="xcopy">Copier le code</button></div>`; const ta = $('#xferBox textarea'); ta.onclick = () => ta.select(); $('#xcopy').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Code copié !'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Code copié !'); } }; };
   $('#rst').onclick = () => { $('#rstC').innerHTML = '<button class="btn red" id="rst2">Confirmer l\'effacement</button>'; $('#rst2').onclick = () => { st = fresh(); save(); route('garage'); }; };
+  requestAnimationFrame(() => $('#main').querySelectorAll('.gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
+  const c3 = $('#c3d');
+  if (c3) {
+    const open = () => cardModal ? cardModal(star) : null;
+    let drag = null;
+    c3.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, m: 0 }; c3.classList.add('held'); c3.setPointerCapture(e.pointerId); });
+    c3.addEventListener('pointermove', e => { if (!drag) return; const r = c3.getBoundingClientRect(); const dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5; drag.m = Math.max(drag.m, Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y)); c3.style.transform = `rotateY(${dx * 40}deg) rotateX(${-dy * 30}deg) scale(1.04)`; c3.style.setProperty('--gx', (dx + .5) * 100 + '%'); c3.style.setProperty('--gy', (dy + .5) * 100 + '%'); });
+    const end = () => { if (!drag) return; const tap = drag.m < 8; drag = null; c3.classList.remove('held'); c3.style.transform = ''; if (tap) { sfx && sfx('flip'); open(); } };
+    c3.addEventListener('pointerup', end); c3.addEventListener('pointercancel', () => { drag = null; c3.classList.remove('held'); c3.style.transform = ''; });
+    c3.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  }
 }
 const rk = n => n === 'H' ? 7 : n === 0 ? 6 : RAR.indexOf(byId[n].rar);
 
@@ -1230,6 +1269,32 @@ async function navTour() {
   await coach({ el: nb('combat'), title: 'La Course', text: 'Lance des courses libres contre l\'ordinateur (commence en Balade), ou attaque la Route des Clans. Dans la collection, touche une carte pour la faire monter de niveau avec ses doublons. Bonne route, biker !', btn: 'Terminer' });
   route('boosters');
 }
+
+/* ---------- braises d'atelier (fond animé) ---------- */
+(function embers() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'); cv.id = 'embers'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
+  const x = cv.getContext('2d'); let W = 0, H = 0, dpr = 1; const P = [];
+  const size = () => { dpr = Math.min(1.5, devicePixelRatio || 1); W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; };
+  size(); addEventListener('resize', size);
+  const spawn = (y) => ({ x: Math.random() * W, y: y ?? H + 10, vx: (Math.random() - .5) * .35 * dpr, vy: -(0.35 + Math.random() * 1.1) * dpr, r: (0.6 + Math.random() * 1.8) * dpr, life: 0, max: 380 + Math.random() * 420, ph: Math.random() * 6.28, hue: 22 + Math.random() * 26 });
+  for (let i = 0; i < 46; i++) P.push(spawn(Math.random() * H));
+  let last = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (document.hidden || t - last < 30) return; last = t;
+    x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+    for (const p of P) {
+      p.life++; p.ph += .05; p.x += p.vx + Math.sin(p.ph) * .3 * dpr; p.y += p.vy;
+      const a = Math.min(1, p.life / 40) * Math.max(0, 1 - p.life / p.max) * (.55 + .45 * Math.sin(p.ph * 3));
+      if (a <= 0 || p.y < -20) { Object.assign(p, spawn()); continue; }
+      const g = x.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+      g.addColorStop(0, `hsla(${p.hue},100%,70%,${a})`); g.addColorStop(.25, `hsla(${p.hue},100%,55%,${a * .45})`); g.addColorStop(1, 'hsla(20,100%,50%,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(p.x, p.y, p.r * 5, 0, 6.283); x.fill();
+    }
+  }
+  requestAnimationFrame(frame);
+})();
 
 boot();
 }
