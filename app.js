@@ -502,19 +502,52 @@ function revealCards(cards, title, done, newOnes = new Set(cards), withPack = fa
 
 /* ---------- Collection ---------- */
 let colTab = 0;
+let colSort = 'num', colFilt = 'all';
+const canUp = n => { if (n === 'H' || !owned(n)) return false; const u = upgCost(n); return !!u && owned(n) - 1 >= u.d && st.points >= u.p; };
 function viewCollection() {
   const tabs = [[0, 'Toutes']].concat([1, 2, 3, 4, 5].map(i => [i, CLANS[i].nm])).concat([[9, 'Spéciales']]);
   let list = colTab === 9 ? [0, 'H'] : CARDS.filter(c => c.n && (!colTab || c.cl === colTab)).map(c => c.n);
   if (!colTab) list = list.concat([0, 'H']);
   const have = list.filter(n => owned(n)).length;
-  $('#main').innerHTML = `<section class="view"><h1 style="font-size:32px">Collection</h1>
-    <p class="note">${have} carte${have > 1 ? 's' : ''} sur ${list.length} dans cette vue. Touche une carte pour la voir en grand et la retourner.</p>
-    <div class="tabs" role="toolbar">${tabs.map(([k, l]) => `<button data-t="${k}" aria-pressed="${colTab === k}">${k >= 1 && k <= 5 ? `<img src="img/m${k}.webp" alt="">` : ''}${esc(l)}</button>`).join('')}</div>
-    <div class="bar"><i style="width:${Math.round(have / list.length * 100)}%"></i></div>
-    <div class="grid">${list.map(n => { const o = owned(n); const c = cardOf(n);
-      return `<button class="cd ${o ? '' : 'miss'}" data-n="${n}" aria-label="${o ? esc(c.name) : 'Carte manquante N°' + (n === 'H' ? 'Hommage' : pad(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">${o ? (o > 1 ? `<span class="qty">×${o}</span>` : '') : `<span class="no">${n === 'H' ? '???' : n === 0 ? 'N°000' : 'N°' + pad(n)}</span>`}</button>`; }).join('')}</div></section>`;
+  const allHave = CARDS.filter(c => owned(c.n)).length + (owned('H') ? 1 : 0), allPct = Math.round(allHave / 102 * 100);
+  const rars = ['Commune', 'Rare', 'Épique', 'Ultra Rare', 'Légendaire'];
+  const rc = r => { const pool = CARDS.filter(c => c.n && c.rar === r); return [pool.filter(c => owned(c.n)).length, pool.length]; };
+  const ups = CARDS.filter(c => canUp(c.n)).length;
+  let shown = list.slice();
+  if (colFilt === 'own') shown = shown.filter(n => owned(n)); else if (colFilt === 'miss') shown = shown.filter(n => !owned(n)); else if (colFilt === 'up') shown = shown.filter(canUp);
+  if (colSort === 'rar') shown.sort((x, y) => rk(y) - rk(x) || (x === 'H' ? 999 : x) - (y === 'H' ? 999 : y));
+  else if (colSort === 'lvl') shown.sort((x, y) => (owned(y) ? (y === 'H' ? 0 : lvOf(y)) : -1) - (owned(x) ? (x === 'H' ? 0 : lvOf(x)) : -1) || rk(y) - rk(x));
+  const R = 40, C = 2 * Math.PI * R;
+  const clanCnt = i => CARDS.filter(c => c.cl === i && owned(c.n)).length;
+  const ban = colTab >= 1 && colTab <= 5 ? `<div class="cban" style="--c:${CLANS[colTab].c}"><img src="img/m${colTab}.webp" alt=""><div><small>Clan ${pad(colTab)} · motos ${esc(CLANS[colTab].moto)}</small><b>${esc(CLANS[colTab].nm)}</b><div class="evb"><i style="width:${have / list.length * 100}%;background:var(--c)"></i></div><span>${have} / ${list.length} cartes${have === list.length ? ' · clan complet !' : ''}</span></div></div>`
+    : colTab === 9 ? `<div class="cban" style="--c:#ffe9a8"><img src="img/m0.webp" alt=""><div><small>Éditions ultra-limitées</small><b>Cartes spéciales</b><span>The King (1/1) et l'Hommage au créateur (10 exemplaires)</span></div></div>` : '';
+  $('#main').innerHTML = `<section class="view col">
+    <div class="chead">
+      <div class="cring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="gtr"/><circle cx="50" cy="50" r="${R}" class="gfl" style="stroke-dasharray:${C};stroke-dashoffset:${C};--off:${C * (1 - allPct / 100)}"/></svg><div><b>${allPct} %</b><small>${allHave} / 102</small></div></div>
+      <div class="cinfo"><h1>Ma collection</h1>
+        <div class="crar">${rars.map(r => { const [h, t] = rc(r); return `<span style="--rc:${RCOL[r]}"><i></i>${r === 'Ultra Rare' ? 'UR' : r === 'Légendaire' ? 'Légende' : r} <b>${h}/${t}</b></span>`; }).join('')}</div>
+        ${ups ? `<button class="cup" id="cupB">▲ ${ups} à faire évoluer</button>` : ''}</div>
+    </div>
+    <div class="cclans" role="toolbar" aria-label="Clans">${tabs.map(([k, l]) => { const on = colTab === k; const prog = k >= 1 && k <= 5 ? clanCnt(k) / 20 * 100 : k === 9 ? ((owned(0) ? 1 : 0) + (owned('H') ? 1 : 0)) / 2 * 100 : allPct;
+      return `<button data-t="${k}" aria-pressed="${on}" style="--c:${k >= 1 && k <= 5 ? CLANS[k].c : '#f2b632'};--p:${prog}%"><span class="rg">${k >= 1 && k <= 5 ? `<img src="img/m${k}.webp" alt="">` : k === 9 ? '<img src="img/m0.webp" alt="">' : '<em>101</em>'}</span><small>${esc(l)}</small></button>`; }).join('')}</div>
+    ${ban}
+    <div class="ctools">
+      <div class="seg" role="group" aria-label="Afficher">${[['all', 'Toutes'], ['own', 'Obtenues'], ['miss', 'Manquantes'], ['up', '▲ Évolution']].map(([k, l]) => `<button data-f="${k}" aria-pressed="${colFilt === k}">${l}</button>`).join('')}</div>
+      <label class="csort">Trier <select id="cSort"><option value="num" ${colSort === 'num' ? 'selected' : ''}>par numéro</option><option value="rar" ${colSort === 'rar' ? 'selected' : ''}>par rareté</option><option value="lvl" ${colSort === 'lvl' ? 'selected' : ''}>par niveau</option></select></label>
+    </div>
+    <div class="binder">${shown.length ? `<div class="grid cgrid">${shown.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && n !== 'H' ? lvOf(n) : 0; const up = canUp(n);
+      return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (n === 'H' ? 'Hommage' : pad(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">
+        ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${n === 'H' ? '???' : n === 0 ? 'N°000' : 'N°' + pad(n)}</span>`}</button>`; }).join('')}</div>`
+      : `<p class="note cempty">${colFilt === 'up' ? 'Aucune carte ne peut évoluer pour l\'instant : il faut des doublons et des points de garage.' : colFilt === 'miss' ? 'Rien ne manque ici : bravo !' : 'Aucune carte dans cette vue.'}</p>`}</div>
+    <p class="note" style="text-align:center;margin-top:14px">Touche une carte pour la voir en grand, la retourner ou la faire évoluer.</p>
+  </section>`;
   $('#main').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { colTab = +b.dataset.t; viewCollection(); });
-  $('#main').querySelectorAll('[data-n]').forEach(b => b.onclick = () => cardModal(b.dataset.n === 'H' ? 'H' : +b.dataset.n));
+  $('#main').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { colFilt = b.dataset.f; viewCollection(); });
+  $('#cSort').onchange = e => { colSort = e.target.value; viewCollection(); };
+  const cu = $('#cupB'); if (cu) cu.onclick = () => { colFilt = 'up'; colTab = 0; viewCollection(); };
+  $('#main').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = b.dataset.n === 'H' ? 'H' : +b.dataset.n; cardModal(n, canUp(n) ? 'evo' : undefined); });
+  requestAnimationFrame(() => $('#main').querySelectorAll('.cring .gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
+  const act = $('.cclans [aria-pressed=true]'); if (act) act.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 const RULINGS = {
   1: "Interprétation : « allié » = un autre pilote de l'équipe, Indiana ne se donne donc pas le bonus.",
