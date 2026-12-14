@@ -69,6 +69,7 @@ const WEB = !!window.BD_WEB;
 let fbUser = null, webT = 0;
 const wKey = () => KEY + '.' + (fbUser ? fbUser.uid : 'x');
 function webSave() {
+  if (typeof statPush === 'function') statPush();
   try { localStorage.setItem(wKey(), JSON.stringify(st)); } catch (e) {}
   clearTimeout(webT);
   if (fbUser) webT = setTimeout(() => window.BDFB.save(fbUser, st).catch(() => {}), 800);
@@ -108,11 +109,11 @@ async function bootWeb() {
   let started = false;
   fb.onUser(async u => {
     fbUser = u;
-    if (!u) { started = false; st = null; if (MP.unsub) { MP.unsub(); MP.unsub = null; MP.me = null; MP.defis = []; } hdr0(); return loginScreen(); }
+    if (!u) { started = false; st = null; if (GIFT.unsub) { GIFT.unsub(); GIFT.unsub = null; } if (TR.unsub) { TR.unsub(); TR.unsub = null; TR.list = []; TR.seen = null; } if (MP.unsub) { MP.unsub(); MP.unsub = null; MP.me = null; MP.defis = []; } hdr0(); return loginScreen(); }
     if (started) return; started = true;
     let local = null; try { local = JSON.parse(localStorage.getItem(wKey()) || 'null'); } catch (e) {}
     let cloud = null; try { cloud = await Promise.race([fb.load(u), sleep(9000).then(() => undefined)]); } catch (e) { cloud = undefined; }
-    const go = s => { st = s; tickFree(); save(); route('garage'); setTimeout(mpInit, 300); };
+    const go = s => { st = s; tickFree(); save(); route('garage'); setTimeout(mpInit, 300); setTimeout(giftInit, 900); };
     if (cloud && local) return go((local.ts || 0) > (cloud.ts || 0) ? local : cloud);
     if (cloud || local) return go(cloud || local);
     if (cloud === undefined) { started = false; $('#main').innerHTML = `<section class="view"><div class="hero" style="grid-template-columns:1fr;text-align:center"><div><h1>Pas de réseau</h1><p>Il faut une connexion internet pour récupérer ta progression la première fois sur cet appareil.</p><div class="acts" style="justify-content:center"><button class="btn" id="retry">Réessayer</button></div></div></div></section>`; $('#retry').onclick = () => location.reload(); return; }
@@ -179,6 +180,24 @@ const ico = { fuel: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none"
   pack: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M5 7h14"/></svg>' };
 
 let view = 'garage';
+/* effet holographique : suit l'inclinaison du téléphone (ou la souris sur ordinateur) */
+const FOIL_R = new Set(['Ultra Rare', 'Légendaire', 'Ultime', 'Trophée']);
+const isFoil = n => isHom(n) || FOIL_R.has(cardOf(n).rar);
+const foilHTML = n => isFoil(n) ? `<i class="foil ${isHom(n) || cardOf(n).rar !== 'Ultra Rare' ? 'sp' : ''}"></i>` : '';
+const FOIL = (() => {
+  const de = document.documentElement; let tx = 0, ty = 0, gx = 0, gy = 0, last = 0, src = 0, asked = false;
+  const set = (x, y, s) => { tx = Math.max(-1, Math.min(1, x)); ty = Math.max(-1, Math.min(1, y)); last = performance.now(); src = s; };
+  addEventListener('deviceorientation', e => { if (e.gamma == null) return; set(e.gamma / 28, (e.beta - 50) / 28, 2); });
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && src !== 2) set(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1, 1); }, { passive: true });
+  const loop = now => {
+    if (now - last > 2500) { tx = Math.sin(now / 1900) * 0.55; ty = Math.cos(now / 2600) * 0.4; } // léger mouvement quand rien ne bouge
+    const nx = gx + (tx - gx) * 0.12, ny = gy + (ty - gy) * 0.12;
+    if (Math.abs(nx - gx) + Math.abs(ny - gy) > 0.002) { gx = nx; gy = ny; de.style.setProperty('--tx', gx.toFixed(3)); de.style.setProperty('--ty', gy.toFixed(3)); }
+    requestAnimationFrame(loop);
+  };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(loop);
+  return { ask() { if (asked) return; asked = true; try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {}); } catch (e) {} } };
+})();
 const WIDE = () => matchMedia('(min-width:700px) and (min-aspect-ratio:4/5)').matches;
 function route(v) {
   document.querySelectorAll('.modal.side').forEach(x => x.remove()); document.body.classList.remove('sideon');
@@ -188,7 +207,7 @@ function route(v) {
   if (view === 'tactique') pendingRoute = null;
   hdr();
   if (!st.starter) return viewStarter();
-  ({ garage: viewGarage, boosters: viewBoosters, collection: viewCollection, combat: viewCombat, route: viewRoute, tactique: viewTactique }[view] || viewGarage)();
+  ({ garage: viewGarage, boosters: viewBoosters, collection: viewCollection, combat: viewCombat, route: viewRoute, tactique: viewTactique, admin: () => ISADM() ? viewAdmin() : viewGarage(), echanges: () => MPON() ? viewTrades() : viewGarage() }[view] || viewGarage)();
   window.scrollTo(0, 0); mpBadge();
 }
 document.querySelector('.nav').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && st) route(b.dataset.go); });
@@ -300,9 +319,232 @@ const oppUid = d => d[oppSide(d)];
 const dState = d => { const m = mySide(d), o = oppSide(d); if (!d['f' + m]) return 'play'; if (!d['f' + o]) return 'wait'; return d['vu' + m] ? 'done' : 'see'; };
 const mpTodo = () => MP.defis.filter(d => ['play', 'see'].includes(dState(d))).length;
 function mpBadge() { const b = $('.nav .ign'); if (!b) return; let e = b.querySelector('.nbdg'); const n = MPON() ? mpTodo() : 0; if (!n) { if (e) e.remove(); return; } if (!e) { e = document.createElement('span'); e.className = 'nbdg'; b.appendChild(e); } e.textContent = n; }
+/* ---------- saisons de 2 mois : 30 paliers de récompenses ---------- */
+const MOIS = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function seaInfo(t = Date.now()) {
+  const L0 = new Date(2026, 11, 14).getTime(), Y = new Date(2027, 0, 1).getTime();
+  let id, nm, start, end;
+  if (t < Y) { id = 'S0'; nm = 'Saison de lancement'; start = L0; end = Y; }
+  else { const d = new Date(t), k = Math.floor(((d.getFullYear() - 2027) * 12 + d.getMonth()) / 2); const s0 = new Date(2027, k * 2, 1), e0 = new Date(2027, k * 2 + 2, 1);
+    id = 'S' + (k + 1); nm = `Saison ${k + 1}`; start = s0.getTime(); end = e0.getTime(); }
+  const days = Math.max(10, Math.round((end - start) / 864e5)), step = Math.max(40, Math.round(150 * days / 61) / 5 * 5 | 0);
+  const s = new Date(start), e = new Date(end - 1);
+  return { id, nm, start, end, step, per: `${s.getDate()} ${MOIS[s.getMonth()]} – ${e.getDate()} ${MOIS[e.getMonth()]} ${e.getFullYear()}` };
+}
+const SEA_N = 30;
+const seaRew = i => i === 30 ? { b: 3, frame: 1 } : i % 10 === 0 ? { b: 2 } : i % 3 === 0 ? { b: 1 } : { p: 30 + i * 5 };
+const seaLabel = r => [r.b ? `${r.b} booster${r.b > 1 ? 's' : ''}` : '', r.p ? `${r.p} pts` : '', r.frame ? 'cadre exclusif' : ''].filter(Boolean).join(' + ');
+function seaGive(r, id) { if (r.b) st.bonus = (st.bonus || 0) + r.b; if (r.p) st.points += r.p; if (r.frame) { st.frames = st.frames || []; const f = id === 'S0' ? 'S0' : id; if (!st.frames.includes(f)) st.frames.push(f); } }
+function ensureSea() {
+  const I = seaInfo();
+  if (st.sea && st.sea.id === I.id) return I;
+  if (st.sea && st.sea.id) { // fin de saison : on donne ce qui avait été atteint mais pas récupéré
+    const old = st.sea, oStep = old.step || I.step; let gave = 0;
+    for (let i = 1; i <= SEA_N; i++) if (old.sp >= i * oStep && !old.got[i]) { seaGive(seaRew(i), old.id); gave++; }
+    if (gave) setTimeout(() => toast(`Fin de saison : ${gave} récompense${gave > 1 ? 's' : ''} non récupérée${gave > 1 ? 's' : ''} ajoutée${gave > 1 ? 's' : ''}`), 1200);
+  }
+  st.sea = { id: I.id, sp: 0, got: {}, step: I.step }; return I;
+}
+function spAdd(n) { if (!st || !n) return; ensureSea(); st.sea.sp += n; }
+const seaReady = () => { const I = ensureSea(); let n = 0; for (let i = 1; i <= SEA_N; i++) if (st.sea.sp >= i * st.sea.step && !st.sea.got[i]) n++; return n; };
+function seaHTML() {
+  const I = ensureSea(), S = st.sea, lv = Math.min(SEA_N, Math.floor(S.sp / S.step)), into = lv >= SEA_N ? 100 : (S.sp - lv * S.step) / S.step * 100, left = Math.max(0, Math.ceil((I.end - Date.now()) / 864e5)), r = seaReady();
+  return `<button class="seab" id="tSea"><span class="sem">${lv}</span><div><small>${esc(I.nm)} · fin dans ${left} j</small><b>Palier ${lv} / ${SEA_N}</b><div class="evb"><i style="width:${into}%"></i></div></div>${r ? `<em class="badge">${r}</em>` : '<span class="sgo">›</span>'}</button>`;
+}
+function seaModal() {
+  const I = ensureSea(), S = st.sea;
+  const m = document.createElement('div'); m.className = 'modal';
+  const draw = () => { const lv = Math.min(SEA_N, Math.floor(S.sp / S.step)), r = seaReady(), left = Math.max(0, Math.ceil((I.end - Date.now()) / 864e5));
+    m.innerHTML = `<div class="box seabox" style="grid-template-columns:1fr"><div class="info">
+      <h2>${esc(I.nm)}</h2><div class="sub">${I.per} · encore ${left} jour${left > 1 ? 's' : ''}</div>
+      <div class="seastat"><span><b>${S.sp}</b> points de saison</span><span>Palier <b>${lv}</b>/${SEA_N}</span><span>1 palier = ${S.step} pts</span></div>
+      <p class="note">Tout ce qui te rapporte de l'XP compte aussi pour la saison (courses, défis, missions), plus 10 par booster ouvert et 15 par évolution. Au palier 30 : un cadre exclusif autour de ton médaillon.</p>
+      <ol class="seat">${Array.from({ length: SEA_N }, (_, k) => { const i = k + 1, rw = seaRew(i), ok = S.sp >= i * S.step, got = S.got[i];
+        return `<li class="${got ? 'got' : ok ? 'ready' : ''} ${rw.b ? 'bk' : ''} ${rw.frame ? 'fin' : ''}"><small>${i}</small><span class="sei">${rw.frame ? '👑' : rw.b ? '🎁' : '⛽'}</span><b>${rw.frame ? `${rw.b} boosters + cadre` : seaLabel(rw)}</b>${got ? '<i>✔</i>' : ok ? `<button class="btn sm" data-c="${i}">Prendre</button>` : `<i class="lk">${i * S.step - S.sp} pts</i>`}</li>`; }).join('')}</ol>
+      <div class="acts">${r > 1 ? `<button class="btn" id="seAll">Tout récupérer (${r})</button>` : ''}<button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
+    m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const i = +b.dataset.c; if (S.got[i] || S.sp < i * S.step) return; S.got[i] = 1; seaGive(seaRew(i), S.id); save(); hdr(); sfx('rare'); toast(`Palier ${i} : ${seaLabel(seaRew(i))}`); draw(); });
+    const all = $('#seAll', m); if (all) all.onclick = () => { let n = 0; for (let i = 1; i <= SEA_N; i++) if (S.sp >= i * S.step && !S.got[i]) { S.got[i] = 1; seaGive(seaRew(i), S.id); n++; } save(); hdr(); sfx('rare'); toast(`${n} récompenses récupérées`); draw(); };
+    const cur = m.querySelector('.seat li.ready, .seat li:not(.got)'); if (cur) setTimeout(() => cur.scrollIntoView({ block: 'nearest', inline: 'center' }), 50);
+  };
+  draw(); document.body.appendChild(m);
+  m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') { m.remove(); if (view === 'garage') keepY(viewGarage); } });
+}
+/* ---------- classement, échanges entre amis, quoi de neuf ---------- */
+let statT = 0, statLast = '';
+function myStats() {
+  const col = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
+  const dbl = CARDS.filter(c => c.n >= 1 && c.n <= 200 && owned(c.n) >= 2).map(c => c.n).slice(0, 200);
+  const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0);
+  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id };
+}
+function statPush(now) {
+  if (!MPON() || !MP.me || !st) return; clearTimeout(statT);
+  statT = setTimeout(() => { const d = myStats(), j = JSON.stringify(d); if (j === statLast) return; statLast = j; window.BDMP.stats(fbUser, d).catch(() => { statLast = ''; }); }, now ? 500 : 15000);
+}
+async function lbModal() {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box lbbox" style="grid-template-columns:1fr"><div class="info"><h2>🏆 Classement</h2><div class="sub">Toi et tes amis du club</div><div id="lbB"><p class="note">Chargement…</p></div><div class="acts"><button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
+  document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+  let rows = []; try { rows = await window.BDMP.profiles(Object.keys(st.amis || {})); } catch (e) {}
+  rows = rows.filter(r => r.uid !== fbUser.uid).concat([{ uid: fbUser.uid, nom: (MP.me && MP.me.nom) || 'Moi', ...myStats(), me: 1 }]);
+  const sid = seaInfo().id; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; });
+  const T = [['w', 'Victoires'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés']]; let k = 'w';
+  const draw = () => { const R = rows.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || (a.me ? -1 : 1));
+    $('#lbB', m).innerHTML = `<div class="seg lbseg">${T.map(([id, l]) => `<button data-t="${id}" aria-pressed="${k === id}">${l}</button>`).join('')}</div>
+      <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${r[k] || 0}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
+      ${rows.length < 2 ? '<p class="note">Ajoute des amis avec leur code (Course → Amis) pour les voir ici.</p>' : ''}`;
+    $('#lbB', m).querySelectorAll('[data-t]').forEach(b => b.onclick = () => { k = b.dataset.t; draw(); }); };
+  draw();
+}
+const TR = { unsub: null, list: [], seen: null };
+const trRecv = () => MPON() ? TR.list.filter(t => t.b === fbUser.uid && t.etat === 'prop') : [];
+const isTradable = n => typeof n === 'number' && n >= 1 && n <= 200;
+function trInit() {
+  if (TR.unsub || !window.BDMP.tradeListen) return;
+  TR.unsub = window.BDMP.tradeListen(fbUser, list => { TR.list = list; trProcess(); });
+}
+function trProcess() {
+  const me = fbUser.uid; st.trx = st.trx || {}; let ch = false;
+  for (const t of TR.list) {
+    if (t.a !== me || t.etat === 'prop' || t.ra) continue;
+    if (!st.trx[t.id]) { st.trx[t.id] = 1; ch = true;
+      if (t.etat === 'ok') { st.coll[t.cb] = owned(t.cb) + 1; toast(`🔄 ${t.bn} a accepté : tu reçois ${byId[t.cb].name}`); }
+      else { st.coll[t.ca] = owned(t.ca) + 1; toast(t.etat === 'non' ? `${t.bn} a refusé l'échange : ${byId[t.ca].name} revient dans ta collection` : `Échange annulé : ${byId[t.ca].name} revient dans ta collection`); } }
+    window.BDMP.tradeSet(t.id, { ra: true }).catch(() => {});
+  }
+  const ks = Object.keys(st.trx); if (ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete st.trx[k]);
+  if (ch) save();
+  const recv = trRecv().map(t => t.id);
+  if (TR.seen) recv.filter(id => !TR.seen.includes(id)).forEach(id => { const t = TR.list.find(x => x.id === id); toast(`🔄 ${t.an} te propose un échange`); });
+  TR.seen = recv;
+  if (!document.querySelector('.modal,#arena,.scene')) { if (view === 'echanges') keepY(viewTrades); else if (view === 'garage' && ch) keepY(viewGarage); }
+}
+const TRS = { f: null, prof: null, want: null, give: null, busy: false };
+const tcard = (n, attr, on, extra = '') => `<button class="tcd ${on ? 'on' : ''}" ${attr} style="--rc:${RCOL[byId[n].rar]}" aria-label="${esc(byId[n].name)}"><img loading="lazy" src="${img(n)}" alt="">${extra}</button>`;
+function viewTrades() {
+  const me = fbUser.uid, L = TR.list;
+  const recv = trRecv(), sent = L.filter(t => t.a === me && t.etat === 'prop'), past = L.filter(t => t.etat !== 'prop').sort((a, b) => (b.cree || 0) - (a.cree || 0)).slice(0, 8);
+  const amis = Object.entries(st.amis || {});
+  const mine = CARDS.filter(c => isTradable(c.n) && owned(c.n)).sort((a, b) => owned(b.n) - owned(a.n) || a.n - b.n);
+  const fd = TRS.prof, wantL = fd ? (fd.dbl || []).filter(isTradable) : [];
+  const nm = n => esc(byId[n].name);
+  const row = (t, mineSide) => { const give = t.a === me ? t.ca : t.cb, get = t.a === me ? t.cb : t.ca, who = t.a === me ? t.bn : t.an;
+    return `<div class="trow">${tcard(give, '', 0)}<span class="tarr">⇄</span>${tcard(get, '', 0)}<div class="tinf"><b>${esc(who)}</b><small>Tu donnes ${nm(give)} · tu reçois ${nm(get)}</small>${mineSide}</div></div>`; };
+  $('#main').innerHTML = `<section class="view trd">
+    <div class="trh"><h1>Échanges</h1><p class="note">Échange tes cartes de clan avec tes amis. Ta carte est mise de côté jusqu'à leur réponse ; si ils refusent, elle revient dans ta collection. The King, The Queen, The Collector et les Hommage ne s'échangent pas.</p></div>
+    ${recv.length ? `<h2 class="sh">Propositions reçues <span class="cnt">${recv.length}</span></h2><div class="tlist">${recv.map(t => row(t, `<div class="acts">${owned(t.cb) ? `<button class="btn sm" data-ok="${t.id}">Accepter</button>` : '<span class="bad">Tu n\'as plus cette carte</span>'}<button class="btn ghost sm" data-no="${t.id}">Refuser</button></div>`)).join('')}</div>` : ''}
+    <h2 class="sh">Proposer un échange</h2>
+    <div class="bpanel tnew">${!amis.length ? '<p class="note">Ajoute d\'abord un ami avec son code dans Course → Amis.</p>' : `
+      <b class="tst">1. Avec qui ?</b><div class="tami">${amis.map(([u, f]) => `<button class="chip ${TRS.f === u ? 'on' : ''}" data-f="${u}">${esc(f.nom || 'Ami')}</button>`).join('')}</div>
+      ${TRS.f ? `<b class="tst">2. La carte que tu veux <small>(ses doublons)</small></b>
+        ${!fd ? '<p class="note">Chargement de ses doublons…</p>' : wantL.length ? `<div class="tgrid">${wantL.map(n => tcard(n, `data-w="${n}"`, TRS.want === n, owned(n) ? '' : '<i class="tnew">Nouvelle</i>')).join('')}</div>` : `<p class="note">${esc(amis.find(([u]) => u === TRS.f)[1].nom || 'Ton ami')} n'a pas encore de doublon de carte de clan à échanger.</p>`}
+        ${TRS.want ? `<b class="tst">3. La carte que tu donnes</b><div class="tgrid">${mine.map(c => tcard(c.n, `data-g="${c.n}"`, TRS.give === c.n, owned(c.n) > 1 ? `<span class="qty">×${owned(c.n)}</span>` : '<span class="qty one">1</span>')).join('')}</div>` : ''}
+        ${TRS.want && TRS.give ? `<div class="tsum">${tcard(TRS.give, '', 0)}<span class="tarr">⇄</span>${tcard(TRS.want, '', 0)}<div><p>Tu donnes <b>${nm(TRS.give)}</b> et tu reçois <b>${nm(TRS.want)}</b>.</p>${owned(TRS.give) === 1 ? '<p class="bad">Attention : c\'est ton seul exemplaire de cette carte.</p>' : ''}<button class="btn red" id="tGo" ${TRS.busy ? 'disabled' : ''}>Proposer l'échange</button></div></div>` : ''}` : ''}`}
+    </div>
+    ${sent.length ? `<h2 class="sh">En attente de réponse</h2><div class="tlist">${sent.map(t => row(t, `<div class="acts"><button class="btn ghost sm" data-x="${t.id}">Annuler</button></div>`)).join('')}</div>` : ''}
+    ${past.length ? `<h2 class="sh">Derniers échanges</h2><div class="tlist past">${past.map(t => row(t, `<span class="tet ${t.etat}">${t.etat === 'ok' ? '✔ Fait' : t.etat === 'non' ? 'Refusé' : 'Annulé'}</span>`)).join('')}</div>` : ''}
+  </section>`;
+  const M = $('#main');
+  M.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => { TRS.f = b.dataset.f; TRS.prof = null; TRS.want = TRS.give = null; keepY(viewTrades);
+    try { const r = await window.BDMP.profiles([TRS.f]); TRS.prof = r[0] || { dbl: [] }; } catch (e) { TRS.prof = { dbl: [] }; } if (view === 'echanges') keepY(viewTrades); });
+  M.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { TRS.want = +b.dataset.w; keepY(viewTrades); });
+  M.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { TRS.give = +b.dataset.g; keepY(viewTrades); });
+  const go = $('#tGo'); if (go) go.onclick = async () => {
+    const g = TRS.give, w = TRS.want, f = TRS.f; if (!isTradable(g) || !isTradable(w) || owned(g) < 1) return;
+    TRS.busy = true; st.coll[g] = owned(g) - 1; if (st.coll[g] <= 0) delete st.coll[g]; save();
+    try { await window.BDMP.tradeCreate(fbUser, MP.me, { uid: f, nom: st.amis[f].nom }, g, w); toast('Proposition envoyée'); TRS.want = TRS.give = null; }
+    catch (e) { st.coll[g] = owned(g) + 1; save(); toast('Envoi impossible (réseau ?)'); }
+    TRS.busy = false; keepY(viewTrades);
+  };
+  M.querySelectorAll('[data-ok]').forEach(b => b.onclick = async () => { const t = TR.list.find(x => x.id === b.dataset.ok); if (!t || owned(t.cb) < 1) return; b.disabled = true;
+    st.coll[t.cb] = owned(t.cb) - 1; if (st.coll[t.cb] <= 0) delete st.coll[t.cb]; const isNew = !owned(t.ca); st.coll[t.ca] = owned(t.ca) + 1; save();
+    try { await window.BDMP.tradeSet(t.id, { etat: 'ok' }); revealCards([t.ca], 'Échange réussi', () => route('echanges'), isNew ? new Set([t.ca]) : new Set()); }
+    catch (e) { st.coll[t.ca] = owned(t.ca) - 1; if (st.coll[t.ca] <= 0) delete st.coll[t.ca]; st.coll[t.cb] = owned(t.cb) + 1; save(); toast('Cet échange n\'est plus disponible'); keepY(viewTrades); } });
+  M.querySelectorAll('[data-no]').forEach(b => b.onclick = () => { b.disabled = true; window.BDMP.tradeSet(b.dataset.no, { etat: 'non' }).then(() => toast('Échange refusé')).catch(() => toast('Réseau indisponible')); });
+  M.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { b.disabled = true; window.BDMP.tradeSet(b.dataset.x, { etat: 'annule' }).catch(() => toast('Réseau indisponible')); });
+}
+function newsHTML(p) {
+  const it = [];
+  if (MPON()) { const d = mpTodo(); if (d) it.push(['defi', '⚔️', `${d} défi${d > 1 ? 's' : ''} d'ami à jouer`]); const r = trRecv().length; if (r) it.push(['ech', '🔄', `${r} échange${r > 1 ? 's' : ''} proposé${r > 1 ? 's' : ''}`]); }
+  if (p) it.push(['pk', '🎁', `${p} booster${p > 1 ? 's' : ''} à ouvrir`]);
+  if (cashNow() && !cashFullIn()) it.push(['cash', '💰', 'Ta caisse est pleine']);
+  return it.length ? `<div class="news"><b>Quoi de neuf</b><div>${it.map(([k, i, t]) => `<button class="nw" data-news="${k}"><span>${i}</span>${t} ›</button>`).join('')}</div></div>` : '';
+}
+/* ---------- cadeaux de l'admin et panneau admin ---------- */
+const ISADM = () => WEB && !!fbUser && !!window.BDADM && window.BDADM.isAdmin(fbUser);
+const GIFT = { unsub: null, busy: false, q: [] };
+function giftInit() {
+  if (!WEB || !fbUser || !window.BDADM || GIFT.unsub) return;
+  try { GIFT.unsub = window.BDADM.gifts(fbUser, list => { GIFT.q = list; giftRun(); }); } catch (e) {}
+}
+function giftRun() {
+  if (GIFT.busy || !st || !GIFT.q.length || document.querySelector('.scene,.pwheel,#arena')) { if (GIFT.q.length && !GIFT.busy) setTimeout(giftRun, 2500); return; }
+  GIFT.busy = true; const list = GIFT.q.slice(); GIFT.q = [];
+  st.giftsDone = st.giftsDone || []; const lines = []; let reset = false, msg = [];
+  for (const g of list) {
+    if (st.giftsDone.includes(g.id)) { window.BDADM.done(g.id).catch(() => {}); continue; }
+    const n = Math.max(0, Math.min(5000, g.n | 0));
+    if (g.kind === 'booster' && n) { st.bonus = (st.bonus || 0) + n; lines.push(`+${n} booster${n > 1 ? 's' : ''} dans ta réserve`); }
+    else if (g.kind === 'points' && n) { st.points += n; lines.push(`+${n} points garage`); }
+    else if (g.kind === 'reset') reset = g.id;
+    if (g.msg) msg.push(g.msg);
+    st.giftsDone = st.giftsDone.concat(g.id).slice(-40);
+  }
+  if (reset) { st = fresh(); st.giftsDone = list.map(g => g.id); }
+  save(); hdr(); list.forEach(g => window.BDADM.done(g.id).catch(() => {}));
+  if (!lines.length && !reset) { GIFT.busy = false; return; }
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box giftbox" style="grid-template-columns:1fr"><div class="gifti">${reset ? '🔄' : '🎁'}</div>
+    <h2>${reset ? 'Nouvelle partie' : 'Un cadeau de Gratzob !'}</h2>
+    ${reset ? '<p>Ta partie a été remise à zéro par Gratzob. Choisis ton premier pilote et c\'est reparti !</p>' : `<ul class="giftl">${lines.map(l => `<li>${l}</li>`).join('')}</ul>`}
+    ${msg.length ? `<blockquote>« ${msg.map(esc).join(' » « ')} »</blockquote>` : ''}
+    <div class="acts big"><button class="btn" id="giftOk">${reset ? 'C\'est parti' : 'Merci !'}</button></div></div>`;
+  document.body.appendChild(m); sfx('rare');
+  $('#giftOk', m).onclick = () => { m.remove(); GIFT.busy = false; route(reset ? 'garage' : view); if (GIFT.q.length) giftRun(); };
+}
+const ago = t => { if (!t) return 'jamais'; const d = (Date.now() - t) / 1000; return d < 120 ? 'à l\'instant' : d < 3600 ? `il y a ${Math.round(d / 60)} min` : d < 86400 ? `il y a ${Math.round(d / 3600)} h` : `il y a ${Math.round(d / 86400)} j`; };
+let ADM = { list: null, err: '', q: '' };
+async function viewAdmin(reload) {
+  const draw = () => {
+    const L = (ADM.list || []).filter(p => !ADM.q || (p.nom + ' ' + p.email).toLowerCase().includes(ADM.q.toLowerCase())).sort((a, b) => b.maj - a.maj);
+    const act7 = (ADM.list || []).filter(p => Date.now() - p.maj < 7 * 864e5).length;
+    $('#main').innerHTML = `<section class="view adm">
+      <div class="admh"><div><h1>Panneau admin</h1><p class="note">Visible uniquement par toi. Les cadeaux arrivent chez le joueur à sa prochaine ouverture de l'appli (ou tout de suite s'il joue).</p></div><button class="btn ghost sm" id="admR" aria-label="Actualiser" title="Actualiser">↻</button></div>
+      ${ADM.err ? `<p class="bpanel note">${esc(ADM.err)}</p>` : !ADM.list ? '<p class="note">Chargement des joueurs…</p>' : `
+      <div class="admst"><span><b>${ADM.list.length}</b> joueurs</span><span><b>${act7}</b> actifs cette semaine</span></div>
+      <input class="admq" id="admQ" type="search" placeholder="Chercher un joueur (nom ou e-mail)" value="${esc(ADM.q)}">
+      <div class="admL">${L.map(p => { const S = p.s || {}; const cards = Object.keys(S.coll || {}).filter(k => S.coll[k] > 0).length + (S.hom || []).length + Object.values(S.homx || {}).reduce((a, x) => a + x.length, 0);
+        const rs = Object.values(S.route || {}).reduce((a, x) => a + x, 0), bo = ((S.free || {}).stock || 0) + (S.bonus || 0);
+        return `<article class="apl"><header><span class="aav">${esc((p.nom || p.email || '?').slice(0, 1).toUpperCase())}</span><div><b>${esc(p.nom || 'Sans nom')}</b><small>${esc(p.email || '')} · vu ${ago(p.maj)}</small></div><button class="btn sm" data-u="${p.uid}">Gérer</button></header>
+          <div class="aps"><span>Niv. <b>${lvlOf(S.xp || 0)}</b></span><span><b>${S.points || 0}</b> pts</span><span><b>${bo}</b> boosters</span><span><b>${cards}</b>/${TOTAL} cartes</span><span><b>${(S.stats || {}).w || 0}</b> victoires</span><span><b>${rs}</b> ★ route</span></div></article>`; }).join('') || '<p class="note">Aucun joueur trouvé.</p>'}</div>`}
+    </section>`;
+    $('#admR').onclick = () => viewAdmin(true);
+    const q = $('#admQ'); if (q) q.oninput = () => { ADM.q = q.value; const pos = q.selectionStart; draw(); const q2 = $('#admQ'); q2.focus(); q2.setSelectionRange(pos, pos); };
+    $('#main').querySelectorAll('[data-u]').forEach(b => b.onclick = () => admModal(ADM.list.find(p => p.uid === b.dataset.u)));
+  };
+  if (!ADM.list || reload) { ADM.err = ''; ADM.list = null; draw(); try { ADM.list = await window.BDADM.players(); } catch (e) { ADM.err = 'Impossible de lire les joueurs : les règles de sécurité Firebase ne sont peut-être pas encore à jour.'; } }
+  if (view === 'admin') draw();
+}
+function admModal(p) {
+  if (!p) return; const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:520px"><div class="info">
+    <h2>${esc(p.nom || 'Joueur')}</h2><div class="sub">${esc(p.email || '')}</div>
+    <h3 class="admt">Offrir des boosters</h3><div class="admb">${[1, 3, 5, 10].map(n => `<button class="btn ghost" data-k="booster" data-n="${n}">+${n}</button>`).join('')}</div>
+    <h3 class="admt">Offrir des points garage</h3><div class="admb">${[200, 500, 1000, 2000].map(n => `<button class="btn ghost" data-k="points" data-n="${n}">+${n}</button>`).join('')}</div>
+    <label class="admt" for="admMsg">Petit message (facultatif)</label><input class="admq" id="admMsg" maxlength="140" placeholder="Ex. : Joyeux Noël, champion !">
+    <h3 class="admt">Remettre à zéro</h3><p class="note">Efface toute la progression de ${esc(p.nom || 'ce joueur')} : cartes, points, niveau, route. Impossible à annuler.</p>
+    <button class="btn ghost" id="admZ">Remettre à zéro…</button>
+    <div class="acts"><button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
+  document.body.appendChild(m);
+  const send = async (k, n, label) => { try { await window.BDADM.gift(p.uid, k, n, $('#admMsg', m).value.trim()); toast(`${label} envoyé à ${p.nom || 'ce joueur'}`); m.remove(); } catch (e) { toast('Envoi impossible (réseau ou règles Firebase)'); } };
+  m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const n = +b.dataset.n, k = b.dataset.k; send(k, n, k === 'booster' ? `+${n} booster${n > 1 ? 's' : ''}` : `+${n} points`); });
+  const z = $('#admZ', m); z.onclick = () => { if (!z.dataset.ok) { z.dataset.ok = 1; z.className = 'btn red'; z.textContent = `Confirmer : tout effacer pour ${p.nom || 'ce joueur'}`; return; } send('reset', 0, 'Remise à zéro'); };
+  m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+}
 async function mpInit() {
   if (!MPON() || MP.unsub) return;
   try { MP.me = await window.BDMP.profile(fbUser, lvlOf(st.xp)); } catch (e) { MP.err = 'Le mode multijoueur n\'est pas disponible pour l\'instant.'; return; }
+  trInit(); statPush(true);
   MP.unsub = window.BDMP.listen(fbUser, list => {
     MP.defis = list.sort((x, y) => (y.cree || 0) - (x.cree || 0));
     st.amis = st.amis || {};
@@ -311,6 +553,7 @@ async function mpInit() {
     mpBadge(); if (view === 'combat' && clvl === 'ami' && !$('#arena') && !document.querySelector('.modal')) keepY(viewCombat);
   });
 }
+
 function amiPanel() {
   if (!MP.me) return `<div class="bpanel" id="amiP"><p class="note">${MP.err || 'Connexion au club en cours…'}</p></div>`;
   const amis = Object.entries(st.amis || {});
@@ -431,14 +674,16 @@ function viewGarage() {
   $('#main').innerHTML = `<section class="view gar">
     <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs></svg>
     <div class="plate">
-      <div class="pmed"><img src="img/m${st.starter || 0}.webp" alt=""></div>
+      <div class="pmed ${(st.frames || []).length ? 'fr' : ''}"><img src="img/m${st.starter || 0}.webp" alt="">${(st.frames || []).length ? `<i class="frb">${esc(st.frames[st.frames.length - 1])}</i>` : ''}</div>
       <div class="pinfo"><small>Pilote du club</small><b>${esc(nm)}</b><div class="xpb"><i style="width:${xpPct}%"></i></div><span>${xp} XP · encore ${nxt - xp} XP pour le niveau ${lv + 1} (+1 booster)</span></div>
       <div class="plv"><small>Niv.</small><b>${lv}</b></div>
     </div>
+    ${newsHTML(p)}
+    ${seaHTML()}
     <div class="ggrid"><div>
     ${sc ? `<div class="show">
       <div class="lamp" aria-hidden="true"></div>
-      <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}"><i class="holo"></i><i class="glint"></i></div></div>
+      <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}">${isFoil(star) ? foilHTML(star) : '<i class="holo"></i>'}<i class="glint"></i></div></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="showcap"><span class="rb" style="color:${RCOL[sc.rar]};border-color:${RCOL[sc.rar]}">${esc(sc.rar)}</span><b>${esc(sc.name)}</b><small>${isHom(star) ? 'Collector' : 'N°' + numL(star)} · ${esc(clanOf)}</small></div>
     </div>` : ''}
@@ -450,6 +695,7 @@ function viewGarage() {
       <button class="gt" id="tRoute"><div class="gimg"><img class="med" src="img/m0.webp" alt=""></div><b>Route des Clans</b><span>${routeStars()} ★ · jusqu'à The King</span></button>
       <button class="gt" id="tCol"><div class="gimg"><div class="minicards">${ids.slice(0, 3).map(n => `<img src="${img(n)}" alt="">`).join('')}</div></div><b>Collection</b><span>${have} / ${TOTAL} cartes</span></button>
     </div>
+    ${MPON() ? `<div class="erow amrow"><button class="eb" id="tLb"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><b>Classement</b><span>Toi et tes amis</span></button><button class="eb" id="tTr"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><b>Échanges</b><span>${trRecv().length ? trRecv().length + ' proposition' + (trRecv().length > 1 ? 's' : '') + ' reçue' + (trRecv().length > 1 ? 's' : '') : 'Avec tes amis'}</span>${trRecv().length ? `<em class="badge">${trRecv().length}</em>` : ''}</button></div>` : ''}
     <div class="earn">
       <div class="cash" id="cash"><div class="cic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M8 7V5a4 4 0 0 1 8 0v2"/><circle cx="12" cy="15" r="1.6"/></svg></div>
         <div class="ci"><small>Caisse du garage</small><b id="cashV">${cashNow()}</b><div class="evb"><i id="cashB" style="width:${cashNow() / (CASH_CAP_H * cashRate()) * 100}%"></i></div><span id="cashT">${cashRate()} pts / heure · ${cashFullIn() ? 'pleine dans ' + fmt(cashFullIn()).replace(/ \d+s$/, '') : 'pleine : encaisse !'}</span></div>
@@ -465,13 +711,16 @@ function viewGarage() {
     <div class="sec"><h2 class="sh">Les 10 clans</h2><div class="clans">${CLS.map(i => { const n = CARDS.filter(c => c.cl === i && owned(c.n)).length; return `<button class="clm" data-cl="${i}" style="--c:${CLANS[i].c};--p:${n / 20 * 100}%"><span class="rg"><img src="img/m${i}.webp" alt=""></span><b>${CLANS[i].nm}</b><small>${n} / 20</small></button>`; }).join('')}</div></div>
     <div class="sec"><h2 class="sh">L'atelier</h2><div class="atel">
       <div class="ap"><b>Apprendre à jouer</b><p class="note">Une course d'entraînement guidée pas à pas.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
-      <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts"><button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
+      <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts">${ISADM() ? '<button class="btn" id="admGo">🛠 Panneau admin</button> ' : ''}<button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
       <div class="ap"><b>Règles du jeu</b><p class="note">Le livret de règles v1 s'applique. Les capacités au texte ambigu suivent les interprétations validées : voir chaque carte dans la collection.</p>${WEB ? '' : '<p><a href="https://claude.ai/artifact/3zfbmRMVfqxYtaD71uLff4" style="color:var(--gold2)">Ouvrir le livret de règles</a></p>'}</div>
     </div>
     </div>
   </section>`;
   $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
   $('#tLog').onclick = () => loginModal(true); $('#tTro').onclick = trophModal;
+  const tse = $('#tSea'); if (tse) tse.onclick = seaModal;
+  const tlb = $('#tLb'); if (tlb) tlb.onclick = lbModal; const ttr = $('#tTr'); if (ttr) ttr.onclick = () => route('echanges');
+  $('#main').querySelectorAll('[data-news]').forEach(b => b.onclick = () => { const k = b.dataset.news; if (k === 'defi') { clvl = 'ami'; route('combat'); } else if (k === 'ech') route('echanges'); else if (k === 'pk') route('boosters'); else if (k === 'cash') { const c = $('#cashGo'); if (c) c.click(); } });
   $('#cashGo').onclick = () => { const v = cashNow(); if (!v) return; st.points += v; st.cash.t = Date.now(); save(); hdr(); sfx('rare'); coinBurst($('#cashGo'), v); toast(`+${v} points encaissés`); setTimeout(() => view === 'garage' && viewGarage(), 950); };
   clearInterval(window.cashTmr); window.cashTmr = setInterval(() => { if (view !== 'garage' || !$('#cashV')) return clearInterval(window.cashTmr); const v = cashNow(); $('#cashV').textContent = v; $('#cashB').style.width = v / (CASH_CAP_H * cashRate()) * 100 + '%'; $('#cashGo').disabled = !v; const f = cashFullIn(); $('#cashT').textContent = `${cashRate()} pts / heure · ${f ? 'pleine dans ' + fmt(f).replace(/ \d+s$/, '') : 'pleine : encaisse !'}`; }, 5000);
   if (!loginShown && !loginState().claimed && st.tuto) { loginShown = true; setTimeout(() => view === 'garage' && !document.querySelector('.modal,.scene,.coach') && loginModal(), 700); }
@@ -480,6 +729,7 @@ function viewGarage() {
   $('#main').querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { colTab = +b.dataset.cl; route('collection'); });
   if (WEB) $('#logout').onclick = () => window.BDFB.logout();
   else $('#xfer').onclick = () => { const c = xferCode(st); $('#xferBox').innerHTML = `<textarea readonly rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace">${c}</textarea><div class="acts"><button class="btn" id="xcopy">Copier le code</button></div>`; const ta = $('#xferBox textarea'); ta.onclick = () => ta.select(); $('#xcopy').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Code copié !'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Code copié !'); } }; };
+  const ag = $('#admGo'); if (ag) ag.onclick = () => route('admin');
   requestAnimationFrame(() => $('#main').querySelectorAll('.gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
   const c3 = $('#c3d');
   if (c3) {
@@ -632,7 +882,7 @@ function doOpenPack() {
     if (isHom(n)) { const num = 1 + Math.floor(Math.random() * 10); homNums(n).push(num); lastHom[n] = num; if (!st.coll[n]) newOnes.add(n); st.coll[n] = (st.coll[n] || 0) + 1; }
     else { if (!owned(n)) newOnes.add(n); st.coll[n] = owned(n) + 1; }
   }
-  st.stats.packs++; track('pack'); save(); hdr();
+  st.stats.packs++; track('pack'); spAdd(10); save(); hdr();
   revealCards(cards, 'Booster ouvert', () => route(view), newOnes, true);
 }
 /* scène d'ouverture : on déchire le booster, puis les cartes se révèlent une à une */
@@ -747,7 +997,7 @@ function viewCollection() {
       <label class="csort">Trier <select id="cSort"><option value="num" ${colSort === 'num' ? 'selected' : ''}>par numéro</option><option value="rar" ${colSort === 'rar' ? 'selected' : ''}>par rareté</option><option value="lvl" ${colSort === 'lvl' ? 'selected' : ''}>par niveau</option></select></label>
     </div>
     <div class="binder">${shown.length ? `<div class="grid cgrid">${shown.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && !isHom(n) ? lvOf(n) : 0; const up = canUp(n);
-      return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (isHom(n) ? 'Hommage' : numL(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">
+      return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (isHom(n) ? 'Hommage' : numL(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">${o ? foilHTML(n) : ''}
         ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${isHom(n) ? '???' : 'N°' + numL(n)}</span>`}</button>`; }).join('')}</div>`
       : `<p class="note cempty">${colFilt === 'up' ? 'Aucune carte ne peut évoluer pour l\'instant : il faut des doublons et des points de garage.' : colFilt === 'miss' ? 'Rien ne manque ici : bravo !' : 'Aucune carte dans cette vue.'}</p>`}</div>
     <p class="note" style="text-align:center;margin-top:14px">Touche une carte pour la voir en grand, la retourner ou la faire évoluer.</p>
@@ -780,7 +1030,7 @@ function cardModal(n, tab) {
   if (isP && ab && ab.passive) wait = 'Déclenchement automatique';
   const nums = isHom(n) ? homNums(n).slice().sort((a, b) => a - b) : [];
   const price = PRICE[c.rar];
-  m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}"><img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
+  m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}">${o ? foilHTML(n) : ''}<img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
     <div class="info">
       <h2>${o ? esc(c.name) : 'Carte non obtenue'}</h2>
       <div class="sub">${isHom(n) ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · jouable avec les clans 001 à 005' : n === QUEEN ? 'N°000-II · Ultime 1/1 · jouable avec les clans 006 à 010' : n === COLLECTOR ? 'N°T-200 · Trophée · débloquée avec les 200 cartes des clans' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
@@ -798,6 +1048,7 @@ function cardModal(n, tab) {
       ${!o && price && st.points < price ? `<p class="note">Il te manque ${price - st.points} points.</p>` : ''}
     </div></div>`;
   document.body.appendChild(m);
+  if (o && isFoil(n)) FOIL.ask();
   const side = view === 'collection' && WIDE();
   if (side) { document.querySelectorAll('.modal.side').forEach(x => x.remove()); m.classList.add('side'); document.body.classList.add('sideon'); }
   const close = () => { m.remove(); if (!document.querySelector('.modal.side')) document.body.classList.remove('sideon'); if (view === 'collection') viewCollection(); };
@@ -854,7 +1105,7 @@ function bindUpgrade(m, n) {
   if (go) go.onclick = () => {
     const u = upgCost(n); if (!pick || !u || owned(n) - 1 < u.d || st.points < u.p) return;
     st.coll[n] -= u.d; st.points -= u.p; st.tunes = st.tunes || {}; st.tunes[n] = tunesOf(n).concat([pick]);
-    track('upg'); save(); hdr(); sfx('rare'); toast(`${byId[n].name} passe au niveau ${lvOf(n)} !`); m.remove(); cardModal(n, 'evo');
+    track('upg'); spAdd(15); save(); hdr(); sfx('rare'); toast(`${byId[n].name} passe au niveau ${lvOf(n)} !`); m.remove(); cardModal(n, 'evo');
   };
 }
 
@@ -1242,18 +1493,41 @@ const rKey = (cl, s) => cl + '-' + s;
 function routeStars() { let n = 0; for (const k in (st.route || {})) n += st.route[k]; return n; }
 function viewRoute() {
   st.route = st.route || {};
-  const allBoss = [1, 2, 3, 4, 5].every(cl => st.route[rKey(cl, 5)]), allBoss2 = [6, 7, 8, 9, 10].every(cl => st.route[rKey(cl, 5)]);
-  $('#main').innerHTML = `<section class="view"><h1 style="font-size:32px">Route des Clans</h1>
-    <p class="note">Chaque route oppose ton équipe à un clan, étape par étape, jusqu'à sa Légendaire. Chaque étape est une course en 5 épreuves face à une équipe du clan. Étoiles : 3, 4 ou 5 épreuves gagnées.</p>
-    <div class="routes">${CLS.map(cl => { const S = routeStages(cl); const stars = S.reduce((a, _, i) => a + (st.route[rKey(cl, i)] || 0), 0);
-      return `<article class="rt" style="--cc:${CLANS[cl].c}"><header><img src="img/m${cl}.webp" alt=""><div><b>${esc(CLANS[cl].nm)}</b><span class="note">${esc(CLANS[cl].moto)} · ${stars} / 18 ★</span></div></header>
-      <ol class="path">${S.map((sg, i) => { const done = st.route[rKey(cl, i)] || 0; const open = i === 0 || st.route[rKey(cl, i - 1)];
-        return `<li><button class="node ${done ? 'done' : open ? 'open' : 'lock'} ${sg.boss ? 'boss' : ''}" data-r="${cl}" data-s="${i}" ${open ? '' : 'disabled'} aria-label="Étape ${i + 1}">${sg.boss ? `<img src="${img(sg.team[0])}" alt="">` : i + 1}</button><small>${done ? '★'.repeat(done) + '☆'.repeat(3 - done) : open ? LVL[sg.lvl].nm : ''}</small></li>`; }).join('')}</ol></article>`; }).join('')}
-      <article class="rt king" style="--cc:var(--gold2)"><header><img src="img/m0.webp" alt=""><div><b>Le défi du King</b><span class="note">${allBoss ? 'The King t\'attend, entouré des meilleurs Ultra Rares des clans 1 à 5.' : 'Bats les boss des clans 1 à 5 pour le débloquer.'}</span></div></header>
-      <ol class="path"><li><button class="node boss ${st.route.king ? 'done' : allBoss ? 'open' : 'lock'}" data-k="1" ${allBoss ? '' : 'disabled'}><img src="${img(0)}" alt=""></button><small>${st.route.king ? '★'.repeat(st.route.king) + '☆'.repeat(3 - st.route.king) : ''}</small></li></ol></article>
-      <article class="rt king" style="--cc:#e9e4ff"><header><img src="img/mq.webp" alt=""><div><b>Le défi de la Queen</b><span class="note">${allBoss2 ? 'The Queen t\'attend, entourée des meilleurs Ultra Rares des clans 6 à 10.' : 'Bats les boss des clans 6 à 10 pour la débloquer.'}</span></div></header>
-      <ol class="path"><li><button class="node boss ${st.route.queen ? 'done' : allBoss2 ? 'open' : 'lock'}" data-q="1" ${allBoss2 ? '' : 'disabled'}><img src="${img(QUEEN)}" alt=""></button><small>${st.route.queen ? '★'.repeat(st.route.queen) + '☆'.repeat(3 - st.route.queen) : ''}</small></li></ol></article>
-    </div></section>`;
+  const R = st.route, bossOk = cl => !!R[rKey(cl, 5)];
+  const groups = [{ cls: [1, 2, 3, 4, 5], key: 'king', n: 0, nm: 'The King', m: 'm0', lab: 'Clans 001 à 005', d: 'k' }, { cls: [6, 7, 8, 9, 10], key: 'queen', n: QUEEN, nm: 'The Queen', m: 'mq', lab: 'Clans 006 à 010', d: 'q' }];
+  const tot = CLS.reduce((a, cl) => a + routeStages(cl).reduce((b, _, i) => b + (R[rKey(cl, i)] || 0), 0), 0) + (R.king || 0) + (R.queen || 0);
+  const MAX = CLS.length * 18 + 6, routesDone = CLS.filter(bossOk).length;
+  const starTxt = d => '★'.repeat(d) + '☆'.repeat(3 - d);
+  const clanCard = cl => {
+    const S = routeStages(cl), stars = S.reduce((a, _, i) => a + (R[rKey(cl, i)] || 0), 0);
+    const nxt = S.findIndex((_, i) => !R[rKey(cl, i)]), allDone = nxt < 0, perfect = stars === 18;
+    const redo = allDone && !perfect ? S.findIndex((_, i) => (R[rKey(cl, i)] || 0) < 3) : -1;
+    const go = allDone ? redo : nxt;
+    return `<article class="rcl ${allDone ? 'fini' : ''}" style="--cc:${CLANS[cl].c}">
+      <header><span class="rmed" style="--p:${stars / 18 * 100}%"><img src="img/m${cl}.webp" alt=""></span>
+        <div><small>Clan ${String(cl).padStart(3, '0')}</small><b>${esc(CLANS[cl].nm)}</b><span>${esc(CLANS[cl].moto)}</span></div>
+        <em><b>${stars}</b>/18 ★</em></header>
+      <ol class="road">${S.map((sg, i) => { const done = R[rKey(cl, i)] || 0, open = i === 0 || R[rKey(cl, i - 1)];
+        return `<li class="${done ? 'done' : open ? 'open' : 'lock'} ${sg.boss ? 'boss' : ''} ${i === nxt ? 'next' : ''}"><button class="rnode" data-r="${cl}" data-s="${i}" ${open ? '' : 'disabled'} aria-label="Étape ${i + 1}${sg.boss ? ', boss' : ''}${done ? ', ' + done + ' étoiles' : open ? '' : ', verrouillée'}">${sg.boss ? `<img src="${img(sg.team[0])}" alt="">` : `<b>${i + 1}</b>`}${!open ? '<i class="lk">🔒</i>' : ''}</button><small>${done ? starTxt(done) : open ? LVL[sg.lvl].nm : sg.boss ? 'Boss' : ''}</small></li>`; }).join('')}</ol>
+      <footer>${go >= 0 ? `<span>${allDone ? 'Route terminée · il manque des étoiles' : `Prochaine : <b>étape ${go + 1}${S[go].boss ? ' · Boss' : ''}</b> · ${LVL[S[go].lvl].nm}`}</span><button class="btn ${allDone ? 'ghost' : ''} sm" data-r="${cl}" data-s="${go}">${allDone ? 'Rejouer' : 'Continuer ▸'}</button>` : '<span class="ok">✔ Route parfaite · 18 étoiles</span>'}</footer>
+    </article>`;
+  };
+  const bossCard = g => {
+    const beaten = g.cls.filter(bossOk).length, open = beaten === g.cls.length, done = R[g.key] || 0;
+    return `<article class="rboss ${open ? 'open' : 'lock'} ${done ? 'done' : ''}">
+      <div class="rbc"><img src="${img(g.n, 1)}" alt="${g.nm}">${open ? '<i class="foil sp"></i>' : '<i class="lk">🔒</i>'}</div>
+      <div class="rbi"><small>Défi final · ${g.lab}</small><h3>${g.nm}</h3>
+        <p>${done ? `Défi relevé ! ${starTxt(done)}` : open ? `${g.nm} t'attend, entouré${g.key === 'queen' ? 'e' : ''} des meilleurs Ultra Rares des ${g.lab.toLowerCase()}.` : `Bats les 5 boss pour ${g.key === 'queen' ? 'la' : 'le'} débloquer.`}</p>
+        <div class="pips">${g.cls.map(cl => `<span class="${bossOk(cl) ? 'on' : ''}" style="--cc:${CLANS[cl].c}" title="${esc(CLANS[cl].nm)}"><img src="img/m${cl}.webp" alt=""></span>`).join('')}<b>${beaten}/5 boss</b></div>
+        ${open ? `<button class="btn ${done ? 'ghost' : 'red'}" data-${g.d}="1">${done ? 'Rejouer' : `Affronter ${g.nm}`}</button>` : ''}</div>
+    </article>`;
+  };
+  $('#main').innerHTML = `<section class="view rte">
+    <div class="rhero"><span class="rring" style="--p:${tot / MAX * 100}%"><img src="img/m0.webp" alt=""></span>
+      <div><h1>Route des Clans</h1><p class="note">Une route par clan, 6 courses de plus en plus dures jusqu'à sa Légendaire. Gagne 3, 4 ou 5 épreuves pour 1, 2 ou 3 étoiles.</p>
+      <div class="rstats"><span><b>${tot}</b>/${MAX} ★</span><span><b>${routesDone}</b>/10 routes</span><span><b>${(R.king ? 1 : 0) + (R.queen ? 1 : 0)}</b>/2 Ultimes</span></div></div></div>
+    ${groups.map(g => `<h2 class="sh rsh">${g.lab} <small>· vers ${g.nm}</small></h2><div class="rgrid">${g.cls.map(clanCard).join('')}</div>${bossCard(g)}`).join('')}
+  </section>`;
   $('#main').querySelectorAll('[data-r]').forEach(b => b.onclick = () => stageModal(+b.dataset.r, +b.dataset.s));
   const k = $('#main').querySelector('[data-k]'); if (k) k.onclick = () => stageModal(0, 0, true);
   const q = $('#main').querySelector('[data-q]'); if (q) q.onclick = () => stageModal(0, 0, 'q');
@@ -1298,7 +1572,7 @@ function track(k, n = 1) {
   const D = daily(); for (const id of D.ids) { const m = MISS.find(x => x.id === id); if (m && m.k === k) D.p[id] = Math.min(m.n, (D.p[id] || 0) + n); }
 }
 const lvlOf = xp => 1 + Math.floor(Math.sqrt((xp || 0) / 60));
-function addXp(n) { const before = lvlOf(st.xp); st.xp = (st.xp || 0) + n; const after = lvlOf(st.xp); if (after > before) { st.bonus += after - before; setTimeout(() => toast(`Niveau de pilote ${after} ! +1 booster`), 400); } }
+function addXp(n) { spAdd(n); const before = lvlOf(st.xp); st.xp = (st.xp || 0) + n; const after = lvlOf(st.xp); if (after > before) { st.bonus += after - before; setTimeout(() => toast(`Niveau de pilote ${after} ! +1 booster`), 400); } }
 function missionsHTML() {
   const D = daily(); const all = D.ids.every(id => D.got[id]);
   const lv = lvlOf(st.xp), cur = 60 * (lv - 1) ** 2, nxt = 60 * lv ** 2;
