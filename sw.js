@@ -1,5 +1,5 @@
 /* BIKER DOGZ — fonctionnement hors ligne et mises à jour */
-const VERSION = '20261214145415';
+const VERSION = '20261214150103';
 const CORE = 'bdz-core-' + VERSION;
 const IMG = 'bdz-img-v1';
 const LIB = 'bdz-lib-v1';
