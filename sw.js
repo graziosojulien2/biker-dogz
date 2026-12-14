@@ -1,9 +1,9 @@
 /* BIKER DOGZ — fonctionnement hors ligne et mises à jour */
-const VERSION = '20261214152829';
+const VERSION = '20261214170827';
 const CORE = 'bdz-core-' + VERSION;
 const IMG = 'bdz-img-v1';
 const LIB = 'bdz-lib-v1';
-const FILES = ['./', 'index.html', 'installer.html', 'app.js', 'cards.js', 'engine.js', 'race.js', 'race3d.js', 'scenes.js', 'firebase.js',
+const FILES = ['./', 'index.html', 'installer.html', 'app.js', 'cards.js', 'engine.js', 'race.js', 'race3d.js', 'scenes.js', 'garage3d.js', 'firebase.js',
   'lib/three.min.js', 'manifest.webmanifest', 'img/logo.webp', 'img/icon-192.png', 'img/apple-touch-icon.png', 'img/favicon.png',
   'img/m0.webp', 'img/m1.webp', 'img/m2.webp', 'img/m3.webp', 'img/m4.webp', 'img/m5.webp', 'img/m9.webp'];
 

@@ -109,7 +109,7 @@ async function bootWeb() {
   let started = false;
   fb.onUser(async u => {
     fbUser = u;
-    if (!u) { started = false; st = null; if (GIFT.unsub) { GIFT.unsub(); GIFT.unsub = null; } if (TR.unsub) { TR.unsub(); TR.unsub = null; TR.list = []; TR.seen = null; } if (MP.unsub) { MP.unsub(); MP.unsub = null; MP.me = null; MP.defis = []; } hdr0(); return loginScreen(); }
+    if (!u) { started = false; st = null; if (TOUR.unsub) { TOUR.unsub(); TOUR.unsub = null; TOUR.list = []; } if (GIFT.unsub) { GIFT.unsub(); GIFT.unsub = null; } if (TR.unsub) { TR.unsub(); TR.unsub = null; TR.list = []; TR.seen = null; } if (MP.unsub) { MP.unsub(); MP.unsub = null; MP.me = null; MP.defis = []; } hdr0(); return loginScreen(); }
     if (started) return; started = true;
     let local = null; try { local = JSON.parse(localStorage.getItem(wKey()) || 'null'); } catch (e) {}
     let cloud = null; try { cloud = await Promise.race([fb.load(u), sleep(9000).then(() => undefined)]); } catch (e) { cloud = undefined; }
@@ -183,6 +183,8 @@ let view = 'garage';
 /* effet holographique : suit l'inclinaison du téléphone (ou la souris sur ordinateur) */
 const FOIL_R = new Set(['Ultra Rare', 'Légendaire', 'Ultime', 'Trophée']);
 const isFoil = n => isHom(n) || FOIL_R.has(cardOf(n).rar);
+const POP = {"0":[5.56,9.17,88.89],"1":[10.14,9.17,84.31],"2":[5.56,9.17,88.89],"3":[5.56,9.17,88.89],"4":[5.56,10.1,88.89],"5":[5.56,9.17,88.89],"6":[5.56,9.17,88.89],"7":[16.94,9.17,77.5],"8":[5.56,10.21,87.36],"9":[5.56,9.17,88.89],"10":[5.56,9.17,88.89],"11":[5.56,9.17,88.89],"12":[5.56,9.17,88.89],"13":[5.56,9.17,88.89],"14":[5.56,9.17,88.89],"15":[5.56,9.17,88.19],"16":[5.56,9.38,88.89],"17":[5.56,9.17,88.89],"18":[6.53,9.17,87.92],"19":[5.56,9.17,88.89],"20":[5.56,9.17,88.89],"21":[12.64,9.17,81.81],"22":[16.81,9.17,77.64],"23":[15.28,9.17,79.17],"24":[14.86,9.17,79.58],"25":[12.78,9.17,81.67],"26":[5.56,9.17,87.22],"27":[13.61,9.17,80.83],"28":[15.69,9.17,78.75],"29":[16.11,9.17,77.08],"30":[13.19,9.17,81.25],"31":[21.11,9.17,73.33],"32":[16.25,9.17,78.19],"33":[12.22,9.17,82.22],"34":[5.56,9.17,88.89],"35":[5.56,9.17,88.89],"36":[5.56,9.17,88.89],"37":[5.56,9.17,88.89],"38":[5.56,9.17,88.89],"39":[5.56,9.17,88.89],"40":[5.56,9.17,88.89],"41":[5.56,9.9,88.89],"42":[10.42,11.15,81.67],"43":[5.56,10.0,88.89],"44":[11.11,9.79,83.33],"45":[11.81,9.69,82.64],"46":[7.08,10.73,87.36],"47":[7.92,9.79,83.89],"48":[10.42,10.73,80.97],"49":[8.06,9.38,85.97],"50":[14.03,11.25,80.42],"51":[11.25,9.9,83.19],"52":[9.58,10.1,79.31],"53":[5.56,10.21,82.78],"54":[5.56,10.1,83.06],"55":[9.58,10.62,84.86],"56":[5.56,10.1,85.42],"57":[5.56,10.21,85.14],"58":[9.86,10.52,84.58],"59":[5.56,9.69,86.94],"60":[5.56,10.0,88.89],"61":[5.56,9.17,88.89],"62":[14.44,9.17,70.56],"63":[5.97,9.17,80.42],"64":[8.06,9.17,86.39],"65":[10.42,9.17,77.22],"66":[5.56,9.17,85.56],"67":[9.17,9.17,77.08],"68":[5.56,9.17,82.5],"69":[7.36,9.17,76.94],"70":[6.11,9.17,83.06],"71":[5.56,9.17,80.28],"72":[5.56,9.17,80.83],"73":[15.28,9.17,73.61],"74":[5.56,9.17,83.47],"75":[10.97,9.17,76.39],"76":[5.56,9.17,80.56],"77":[7.5,9.17,79.58],"78":[5.56,9.17,88.89],"79":[5.97,9.17,79.86],"80":[5.56,9.17,88.89],"81":[5.56,10.21,78.61],"82":[5.56,11.04,78.47],"83":[5.56,10.94,80.28],"84":[13.06,11.04,74.03],"85":[5.56,10.31,85.0],"86":[5.56,11.15,84.03],"87":[5.56,10.52,82.5],"88":[5.56,10.83,87.5],"89":[5.56,9.79,88.89],"90":[5.56,9.17,78.33],"91":[5.97,9.48,88.47],"92":[9.44,9.79,75.56],"93":[17.08,12.08,75.56],"94":[9.31,9.79,81.94],"95":[7.92,9.27,78.75],"96":[5.56,10.21,88.89],"97":[8.33,10.73,85.69],"98":[12.22,11.25,82.22],"99":[5.56,11.25,86.94],"100":[8.19,9.17,79.72],"101":[8.33,10.83,86.11],"102":[14.31,10.83,73.75],"103":[15.28,10.94,77.08],"104":[8.33,10.83,83.06],"105":[8.33,10.83,79.31],"106":[8.33,10.0,85.28],"107":[8.33,10.62,80.28],"108":[11.25,10.73,80.28],"109":[10.97,10.73,78.33],"110":[8.33,9.38,86.11],"111":[8.33,11.04,80.42],"112":[8.75,10.62,85.69],"113":[8.33,10.31,85.14],"114":[8.33,10.83,81.67],"115":[19.44,10.83,71.67],"116":[22.64,10.83,71.81],"117":[22.08,10.62,68.89],"118":[5.56,10.73,88.89],"119":[8.33,10.52,85.0],"122":[5.56,10.94,88.89],"124":[5.56,11.04,88.89],"125":[5.56,10.94,88.89],"126":[5.56,10.94,80.56],"128":[7.78,9.17,75.28],"129":[5.56,10.83,85.28],"133":[9.17,10.94,80.83],"134":[5.56,10.73,88.89],"135":[5.56,10.62,80.28],"136":[7.08,10.83,85.83],"137":[7.22,10.62,79.03],"138":[8.33,10.83,86.11],"139":[8.33,10.94,77.92],"140":[8.33,11.56,75.28],"142":[5.56,10.42,86.94],"143":[5.56,10.52,87.22],"144":[5.56,9.9,84.86],"145":[8.33,10.21,80.97],"146":[5.56,10.21,87.08],"147":[8.33,9.38,83.06],"148":[22.08,9.27,72.36],"150":[5.56,9.58,80.56],"151":[5.56,9.17,80.28],"153":[18.75,9.27,75.69],"155":[8.33,10.0,82.5],"157":[5.56,9.17,86.53],"159":[19.03,9.17,71.94],"160":[19.72,11.15,68.61],"161":[5.56,12.19,85.0],"162":[5.56,12.4,77.08],"163":[8.33,11.67,76.67],"164":[8.33,12.08,73.75],"165":[6.39,12.5,76.39],"166":[20.69,12.08,70.0],"167":[16.25,11.88,77.22],"168":[9.86,12.08,76.11],"169":[15.97,11.98,78.47],"170":[8.33,12.08,83.19],"171":[14.58,11.77,70.42],"172":[8.33,11.77,73.89],"173":[20.56,11.98,63.61],"174":[5.56,11.56,83.33],"175":[19.03,12.08,75.42],"176":[14.31,11.56,72.92],"177":[7.92,11.56,77.36],"178":[7.5,11.56,80.56],"179":[5.56,11.88,88.89],"180":[5.56,11.15,88.89],"181":[24.31,14.27,61.94],"182":[20.69,14.37,64.44],"183":[16.67,14.17,72.36],"184":[8.33,14.27,79.86],"185":[16.39,13.75,71.67],"186":[17.22,14.17,69.17],"187":[14.72,14.06,76.81],"188":[17.08,14.17,75.0],"189":[22.64,13.96,64.31],"190":[5.56,13.96,85.42],"191":[14.44,14.06,77.5],"192":[25.56,13.96,67.22],"193":[8.33,14.27,86.11],"194":[24.72,14.17,60.69],"195":[8.33,13.85,79.86],"196":[26.11,14.17,65.69],"197":[11.25,13.75,78.75],"198":[8.89,13.54,81.39],"199":[8.33,14.37,84.17],"200":[8.33,13.96,86.11],"201":[8.33,8.75,86.11],"202":[23.06,8.75,71.39],"120":[8.33,8.75,86.11],"121":[8.33,8.75,86.11],"123":[8.33,8.75,86.11],"127":[8.33,8.75,86.11],"130":[8.33,8.75,86.11],"131":[8.33,8.75,86.11],"132":[8.33,8.75,86.11],"141":[8.33,8.96,82.08],"149":[8.33,8.75,79.44],"152":[8.33,8.75,80.42],"154":[8.33,8.96,86.11],"156":[18.89,9.06,71.39],"158":[14.17,9.06,70.42]};
+const popHTML = n => !isHom(n) && POP[n] ? `<img class="pop" src="img/s/${pad(n)}.webp" alt="" style="left:${POP[n][0]}%;top:${POP[n][1]}%;width:${POP[n][2]}%" draggable="false">` : '';
 const foilHTML = n => isFoil(n) ? `<i class="foil ${isHom(n) || cardOf(n).rar !== 'Ultra Rare' ? 'sp' : ''}"></i>` : '';
 const FOIL = (() => {
   const de = document.documentElement; let tx = 0, ty = 0, gx = 0, gy = 0, last = 0, src = 0, asked = false;
@@ -200,6 +202,8 @@ const FOIL = (() => {
 })();
 const WIDE = () => matchMedia('(min-width:700px) and (min-aspect-ratio:4/5)').matches;
 function route(v) {
+  if ((v || view) !== 'garage') g3dKill();
+  const ORD = ['garage', 'boosters', 'combat', 'collection', 'route'], from = ORD.indexOf(view), to = ORD.indexOf(v || view); document.body.dataset.dir = from >= 0 && to >= 0 && to !== from ? (to > from ? 'r' : 'l') : '';
   document.querySelectorAll('.modal.side').forEach(x => x.remove()); document.body.classList.remove('sideon');
   if (v) view = v;
   for (const b of document.querySelectorAll('.nav button')) b.setAttribute('aria-current', b.dataset.go === (view === 'tactique' ? 'combat' : view) ? 'page' : 'false');
@@ -210,7 +214,7 @@ function route(v) {
   ({ garage: viewGarage, boosters: viewBoosters, collection: viewCollection, combat: viewCombat, route: viewRoute, tactique: viewTactique, admin: () => ISADM() ? viewAdmin() : viewGarage(), echanges: () => MPON() ? viewTrades() : viewGarage() }[view] || viewGarage)();
   window.scrollTo(0, 0); mpBadge();
 }
-document.querySelector('.nav').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b && st) route(b.dataset.go); });
+document.querySelector('.nav').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (!b || !st) return; if (b.dataset.go === 'combat') { b.classList.remove('vroom'); void b.offsetWidth; b.classList.add('vroom'); sfx('rev'); if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch (x) {} } route(b.dataset.go); });
 $('#hdrPts').innerHTML = ico.fuel + ' <b>0</b>'; $('#hdrPk').innerHTML = ico.pack + ' <b>0</b>';
 const sndIco = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9h4l5-4v14l-5-4H4z"/>${sndOn() ? '<path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>' : '<path d="m17 9 5 6M22 9l-5 6"/>'}</svg>`;
 const sb = document.createElement('button'); sb.className = 'chip'; sb.id = 'hdrSnd'; sb.setAttribute('aria-label', 'Son'); sb.style.minHeight = '36px';
@@ -319,6 +323,54 @@ const oppUid = d => d[oppSide(d)];
 const dState = d => { const m = mySide(d), o = oppSide(d); if (!d['f' + m]) return 'play'; if (!d['f' + o]) return 'wait'; return d['vu' + m] ? 'done' : 'see'; };
 const mpTodo = () => MP.defis.filter(d => ['play', 'see'].includes(dState(d))).length;
 function mpBadge() { const b = $('.nav .ign'); if (!b) return; let e = b.querySelector('.nbdg'); const n = MPON() ? mpTodo() : 0; if (!n) { if (e) e.remove(); return; } if (!e) { e = document.createElement('span'); e.className = 'nbdg'; b.appendChild(e); } e.textContent = n; }
+/* ---------- profil : titre, bannière, vitrine ---------- */
+const ALLIDS = () => CARDS.map(c => c.n).concat(HIDS);
+const ownBits = () => { const ids = ALLIDS(); let h = ''; for (let i = 0; i < ids.length; i += 4) { let v = 0; for (let k = 0; k < 4; k++) if (ids[i + k] !== undefined && owned(ids[i + k])) v |= 1 << k; h += v.toString(16); } return h; };
+const bitsHas = (h, i) => !!h && (parseInt(h[i >> 2] || '0', 16) >> (i & 3)) & 1;
+function titles() {
+  const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length, R = st.route || {};
+  const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0), T = [['Pilote du club', 1]];
+  T.push(['Collectionneur', have >= 100], ['Grand collectionneur', have >= 200], ['Champion', st.stats.w >= 50], ['Légende du bitume', st.stats.w >= 200], ['Pilote d\'élite', lvlOf(st.xp) >= 20], ['As du défi', dw >= 10],
+    ['Maître de la Route', CLS.every(cl => R[rKey(cl, 5)])], ['Tombeur du King', !!R.king], ['Tombeur de la Queen', !!R.queen], ['Pilote de saison', (st.frames || []).length > 0], ['Champion de tournoi', Object.keys(st.tourW || {}).length > 0], ['Le King en personne', !!owned(0)], ['Sa Majesté', !!owned(QUEEN)]);
+  CLS.forEach(cl => T.push([`Roi des ${CLANS[cl].nm}`, CARDS.filter(c => c.cl === cl).every(c => owned(c.n))]));
+  return T;
+}
+const myTitle = () => { const t = (st.prof || {}).ti, ok = titles().filter(x => x[1]).map(x => x[0]); return ok.includes(t) ? t : 'Pilote du club'; };
+/* p : profil d'un ami (classement) ; null : le mien, modifiable */
+function profModal(p) {
+  const mine = !p; st.prof = st.prof || {};
+  const m = document.createElement('div'); m.className = 'modal';
+  const draw = () => {
+    const P = mine ? Object.assign({ nom: (MP.me && MP.me.nom) || (fbUser && fbUser.displayName || 'Moi').split(' ')[0] }, myStats()) : p;
+    const ba = +P.ba || 0, col = ba ? CLANS[ba].c : '#f2b632', vit = (P.vit || []).map(x => nk(x)).filter(n => mine ? owned(n) : true).slice(0, 3);
+    m.innerHTML = `<div class="box profbox" style="grid-template-columns:1fr;max-width:560px"><div class="pban" style="--c:${col}"><img src="img/m${ba}.webp" alt=""><div><small>${esc(P.ti || 'Pilote du club')}</small><b>${esc(P.nom || 'Pilote')}</b></div><span class="plv2">Niv. ${P.niv || 1}</span></div>
+      <div class="pst"><span><b>${P.w || 0}</b> victoires</span><span><b>${P.col || 0}</b>/${TOTAL} cartes</span><span><b>${P.dw || 0}</b> défis gagnés</span></div>
+      <h3 class="admt">Vitrine</h3><div class="vit">${[0, 1, 2].map(i => { const n = vit[i]; return n !== undefined ? `<button class="vc ${isFoil(n) ? 'fo' : ''}" data-vi="${i}"><img src="${img(n, 1)}" alt="${esc(cardOf(n).name)}">${foilHTML(n)}</button>` : `<button class="vc empty" data-vi="${i}" ${mine ? '' : 'disabled'}>${mine ? '+ Ajouter' : '—'}</button>`; }).join('')}</div>
+      ${mine ? `<h3 class="admt">Titre</h3><div class="tis">${titles().map(([t, ok]) => `<button class="chip ${myTitle() === t ? 'on' : ''}" data-ti="${esc(t)}" ${ok ? '' : 'disabled title="À débloquer"'}>${ok ? '' : '🔒 '}${esc(t)}</button>`).join('')}</div>
+        <h3 class="admt">Bannière</h3><div class="bas">${[0].concat(CLS).map(cl => `<button data-ba="${cl}" aria-pressed="${ba === cl}" style="--c:${cl ? CLANS[cl].c : '#f2b632'}"><img src="img/m${cl}.webp" alt="${cl ? esc(CLANS[cl].nm) : 'Biker Dogz'}"></button>`).join('')}</div>` : ''}
+      <div class="acts">${P.own ? '<button class="btn" id="pfCol">Voir la collection</button>' : ''}<button class="btn ghost" id="cls">Fermer</button></div></div>`;
+    m.querySelectorAll('[data-vi]').forEach(b => b.onclick = () => { const i = +b.dataset.vi; if (mine) pickVit(i, draw); else if (vit[i] !== undefined) cardPeek(vit[i]); });
+    m.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { st.prof.ti = b.dataset.ti; save(); statPush(true); sfx('flip'); draw(); });
+    m.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { st.prof.ba = +b.dataset.ba; save(); statPush(true); sfx('flip'); draw(); });
+    const pc = $('#pfCol', m); if (pc) pc.onclick = () => colPeek(P.nom, P.own);
+  };
+  draw(); document.body.appendChild(m);
+  m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') { m.remove(); if (mine && view === 'garage') keepY(viewGarage); } });
+}
+function pickVit(i, after) {
+  const ids = ownedSet().map(nk).sort((a, b) => rk(b) - rk(a)); const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:640px"><div class="info"><h2>Choisis une carte</h2><div class="tgrid" style="max-height:60vh">${ids.map(n => `<button class="tcd" data-p="${n}" style="--rc:${RCOL[cardOf(n).rar]}"><img loading="lazy" src="${img(n)}" alt="${esc(cardOf(n).name)}"></button>`).join('')}</div><div class="acts"><button class="btn ghost" id="cls">Annuler</button></div></div></div>`;
+  document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+  m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const v = (st.prof.vit || []).slice(); v[i] = nk(b.dataset.p); st.prof.vit = v.filter((x, k, a) => x !== undefined && a.indexOf(x) === k); save(); statPush(true); sfx('flip'); m.remove(); after(); });
+}
+function cardPeek(n) { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:380px;background:none;border:0;box-shadow:none"><div class="zoom"><div class="flip"><img src="${img(n, 1)}" alt="${esc(cardOf(n).name)}">${popHTML(n)}${foilHTML(n)}</div></div></div>`; document.body.appendChild(m); m.onclick = () => m.remove(); }
+function colPeek(nom, bits) {
+  const ids = ALLIDS(), have = ids.filter((n, i) => bitsHas(bits, i)).length, m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:760px"><div class="info"><h2>Collection de ${esc(nom || 'ton ami')}</h2><div class="sub">${have} / ${ids.length} cartes</div>
+    <div class="tgrid peek" style="max-height:62vh">${ids.map((n, i) => { const o = bitsHas(bits, i); return `<span class="tcd ${o ? '' : 'off'}" style="--rc:${RCOL[cardOf(n).rar]}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt=""></span>`; }).join('')}</div>
+    <div class="acts"><button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
+  document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+}
 /* ---------- saisons de 2 mois : 30 paliers de récompenses ---------- */
 const MOIS = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 function seaInfo(t = Date.now()) {
@@ -375,7 +427,8 @@ function myStats() {
   const col = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
   const dbl = CARDS.filter(c => c.n >= 1 && c.n <= 200 && owned(c.n) >= 2).map(c => c.n).slice(0, 200);
   const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0);
-  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id };
+  const P = st.prof || {};
+  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, bj: st.boss && st.boss.best !== null ? { d: st.boss.d, s: st.boss.best } : null, vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
 }
 function statPush(now) {
   if (!MPON() || !MP.me || !st) return; clearTimeout(statT);
@@ -387,13 +440,14 @@ async function lbModal() {
   document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
   let rows = []; try { rows = await window.BDMP.profiles(Object.keys(st.amis || {})); } catch (e) {}
   rows = rows.filter(r => r.uid !== fbUser.uid).concat([{ uid: fbUser.uid, nom: (MP.me && MP.me.nom) || 'Moi', ...myStats(), me: 1 }]);
-  const sid = seaInfo().id; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; });
-  const T = [['w', 'Victoires'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés']]; let k = 'w';
-  const draw = () => { const R = rows.slice().sort((a, b) => (b[k] || 0) - (a[k] || 0) || (a.me ? -1 : 1));
+  const sid = seaInfo().id, bd = bossToday().d; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; r.bjs = r.bj && r.bj.d === bd ? r.bj.s : null; });
+  const T = [['w', 'Victoires'], ['bjs', 'Boss du jour'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés']]; let k = 'w';
+  const draw = () => { const R = rows.slice().sort((a, b) => (b[k] ?? -1e9) - (a[k] ?? -1e9) || (a.me ? -1 : 1));
     $('#lbB', m).innerHTML = `<div class="seg lbseg">${T.map(([id, l]) => `<button data-t="${id}" aria-pressed="${k === id}">${l}</button>`).join('')}</div>
-      <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${r[k] || 0}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
+      <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}" data-pu="${r.uid}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${k === 'bjs' ? (r.bjs === null || r.bjs === undefined ? '—' : `${r.bjs >= 0 ? '+' : ''}${r.bjs.toFixed(2).replace('.', ',')} s`) : (r[k] || 0)}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
       ${rows.length < 2 ? '<p class="note">Ajoute des amis avec leur code (Course → Amis) pour les voir ici.</p>' : ''}`;
-    $('#lbB', m).querySelectorAll('[data-t]').forEach(b => b.onclick = () => { k = b.dataset.t; draw(); }); };
+    $('#lbB', m).querySelectorAll('[data-t]').forEach(b => b.onclick = () => { k = b.dataset.t; draw(); });
+    $('#lbB', m).querySelectorAll('[data-pu]').forEach(li => li.onclick = () => { const r = rows.find(x => x.uid === li.dataset.pu); if (r) profModal(r.me ? null : r); }); };
   draw();
 }
 const TR = { unsub: null, list: [], seen: null };
@@ -544,12 +598,13 @@ function admModal(p) {
 async function mpInit() {
   if (!MPON() || MP.unsub) return;
   try { MP.me = await window.BDMP.profile(fbUser, lvlOf(st.xp)); } catch (e) { MP.err = 'Le mode multijoueur n\'est pas disponible pour l\'instant.'; return; }
-  trInit(); statPush(true);
+  trInit(); tourInit(); statPush(true);
   MP.unsub = window.BDMP.listen(fbUser, list => {
     MP.defis = list.sort((x, y) => (y.cree || 0) - (x.cree || 0));
     st.amis = st.amis || {};
     let add = false; for (const d of MP.defis) { const u = oppUid(d); if (!st.amis[u]) { st.amis[u] = { nom: oppName(d), w: 0, l: 0 }; add = true; } }
     if (add) save();
+    st.mpx = st.mpx || {}; let nx = false; for (const d of MP.defis) { const x = d['x' + oppSide(d)]; if (x && st.mpx[d.id] !== x) { if (MP.seenX) toast(`${oppName(d)} : ${x}`); st.mpx[d.id] = x; nx = true; } } MP.seenX = 1; if (nx) save();
     mpBadge(); if (view === 'combat' && clvl === 'ami' && !$('#arena') && !document.querySelector('.modal')) keepY(viewCombat);
   });
 }
@@ -560,13 +615,16 @@ function amiPanel() {
   const byS = s => MP.defis.filter(d => dState(d) === s);
   const play = byS('play'), see = byS('see'), wait = byS('wait'), done = byS('done').slice(0, 5);
   const row = (d, btn) => `<div class="drow"><span class="dav">${esc(oppName(d)[0] || '?')}</span><div><b>${esc(oppName(d))}</b><small>${new Date(d.cree).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></div>${btn}</div>`;
-  const res = d => { const r = (st.mpres || {})[d.id]; return r ? `<span class="chip ${r === 'w' ? 'good' : 'bad'}">${r === 'w' ? 'Gagné' : 'Perdu'}</span>` : ''; };
+  const res = d => { const r = (st.mpres || {})[d.id], x = d['x' + oppSide(d)]; return (x ? `<span class="rxb" title="Réaction de ${esc(oppName(d))}">${esc(x)}</span>` : '') + (r ? `<span class="chip ${r === 'w' ? 'good' : 'bad'}">${r === 'w' ? 'Gagné' : 'Perdu'}</span>` : ''); };
   return `<div class="bpanel amip" id="amiP">
     <div class="mycode"><div><small>Ton code ami</small><b>${esc(MP.me.code)}</b></div><button class="btn ghost" id="cpCode">${navigator.share ? 'Partager' : 'Copier'}</button></div>
     <div class="addf"><input id="fCode" placeholder="Code de ton ami (ex. BDZ-7K4Q)" autocomplete="off" autocapitalize="characters" maxlength="9"><button class="btn" id="fAdd">Ajouter</button></div>
     ${play.length ? `<div class="dsec hot">À toi de jouer</div>${play.map(d => row(d, `<button class="btn red" data-dp="${d.id}">Jouer</button>`)).join('')}` : ''}
     ${see.length ? `<div class="dsec hot">Résultats prêts</div>${see.map(d => row(d, `<button class="btn" data-ds="${d.id}">Voir la course</button>`)).join('')}` : ''}
     ${wait.length ? `<div class="dsec">En attente</div>${wait.map(d => row(d, `<span class="note">Au tour de ${esc(oppName(d))}</span>`)).join('')}` : ''}
+    <div class="dsec">Tournois</div>${TOUR.list.slice().sort((a, b) => (b.cree || 0) - (a.cree || 0)).slice(0, 4).map(t => { const ch = tourChamp(t), my = tourTodo(t);
+      return `<div class="drow"><span class="dav">🏆</span><div><b>${esc(t.nom)}</b><small>${t.size} joueurs · ${ch ? `Vainqueur : ${esc(tourName(t, ch))}` : my ? 'À toi de jouer !' : 'En cours'}${t.mode === 'pilot' ? ' · 🏁 Pilote' : ''}</small></div><button class="btn ${my ? 'red' : 'ghost'} sm" data-tv="${t.id}">Voir</button></div>`; }).join('')}
+    <button class="btn ghost" id="tNew" style="width:100%;margin:6px 0 4px">🏆 Créer un tournoi</button>
     <div class="dsec">Mes amis</div>
     ${amis.length ? amis.map(([u, f]) => `<div class="drow"><span class="dav">${esc((f.nom || '?')[0])}</span><div><b>${esc(f.nom)}</b><small>${f.w || 0} V · ${f.l || 0} D</small></div><button class="btn ghost" data-dc="${u}">Défier</button></div>`).join('') : '<p class="note">Ajoute un ami avec son code pour le défier. Envoie-lui ton code pour qu\'il t\'ajoute aussi.</p>'}
     ${done.length ? `<div class="dsec">Derniers défis</div>${done.map(d => row(d, `${res(d)}<button class="btn ghost sm" data-ds="${d.id}">Revoir</button>`)).join('')}` : ''}
@@ -574,6 +632,8 @@ function amiPanel() {
   </div>`;
 }
 function bindAmi(M, teamOk) {
+  const tn = $('#tNew'); if (tn) tn.onclick = tourNew;
+  M.querySelectorAll('[data-tv]').forEach(b => b.onclick = () => { const t = TOUR.list.find(x => x.id === b.dataset.tv); if (t) tourModal(t); });
   const cp = $('#cpCode'); if (cp) cp.onclick = async () => { const c = MP.me.code, t = `Ajoute-moi sur BIKER DOGZ avec mon code ami : ${c}`;
     if (navigator.share) { try { await navigator.share({ text: t, url: location.origin + location.pathname }); return; } catch (e) {} }
     try { await navigator.clipboard.writeText(c); toast('Code copié'); } catch (e) { toast(c); } };
@@ -583,8 +643,8 @@ function bindAmi(M, teamOk) {
   M.querySelectorAll('[data-dc]').forEach(b => b.onclick = async () => {
     if (!teamOk) { toast('Complète d\'abord ton équipe de 5 pilotes plus bas'); const t = $('#teambar'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const u = b.dataset.dc, f = st.amis[u]; b.disabled = true;
-    try { const ev = shuffleIds(RACE.EVENTS.map(e => e.id)).slice(0, 5); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: f.nom }, ev);
-      defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false }); }
+    try { const ev = shuffleIds(RACE.EVENTS.map(e => e.id)).slice(0, 5); const mode = st.pmode === 'pilot' ? 'pilot' : undefined; const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: f.nom }, ev, mode);
+      defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false, mode }); }
     catch (e) { toast('Impossible de lancer le défi (réseau ?)'); b.disabled = false; }
   });
   M.querySelectorAll('[data-dp]').forEach(b => b.onclick = () => { if (!teamOk) { toast('Complète d\'abord ton équipe de 5 pilotes plus bas'); return; } const d = MP.defis.find(x => x.id === b.dataset.dp); if (d) defiPlace(d); });
@@ -610,7 +670,8 @@ function defiPlace(d) {
   $('#goB').onclick = async () => {
     if (!MT.ready()) return; const gb = $('#goB'); gb.disabled = true; gb.textContent = 'Envoi…';
     const team = MT.slot.map(k => ({ n: MT.mine[k].n, tunes: MT.mine[k].tunes || [] }));
-    try { await window.BDMP.place(fbUser, d, team); st.teams.race = rsel.slice(); save(); }
+    let ch = null; if (d.mode === 'pilot') { ch = await chauffe(MT.slot.map(k => MT.mine[k]), MT.evs); if (!ch) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return; } }
+    try { await window.BDMP.place(fbUser, d, team, ch); st.teams.race = rsel.slice(); save(); }
     catch (e) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return toast('Envoi impossible (réseau ?)'); }
     const other = d['f' + oppSide(d)];
     if (other) { $('#arena').remove(); MT = null; defiWatch(Object.assign({}, d, { ['f' + mySide(d)]: true })); }
@@ -625,16 +686,70 @@ async function defiWatch(d) {
   const evs = d.ev.map(evOf), A = pl.a.map(fromPlace), B = pl.b.map(fromPlace), rng = mulberry(d.seed);
   const resA = evs.map((ev, i) => { const sa = RACE.perf(A[i], ev) + (rng() - 0.5) * 2.4, sb = RACE.perf(B[i], ev) + (rng() - 0.5) * 2.4; return { ev, sa, sb, ta: RACE.timeOf(sa, ev), tb: RACE.timeOf(sb, ev) }; });
   const me = mySide(d) === 'a', mine = me ? A : B, opp = me ? B : A;
-  const res = resA.map((r, i) => { const ta = me ? r.ta : r.tb, tb = me ? r.tb : r.ta; return { ev: r.ev, a: mine[i], b: opp[i], ta, tb, w: ta <= tb ? 0 : 1, gap: Math.abs(ta - tb) }; });
+  const chM = me ? pl.cha : pl.chb, chO = me ? pl.chb : pl.cha, pilot = d.mode === 'pilot' && chM && chO;
+  const res = resA.map((r, i) => { const ta = me ? r.ta : r.tb, tb = me ? r.tb : r.ta; return { ev: r.ev, a: mine[i], b: opp[i], ta, tb, w: ta <= tb ? 0 : 1, gap: Math.abs(ta - tb), ch: pilot ? { me: chM[i], op: chO[i] } : null }; });
   MCTX = { kind: 'ami', d }; mSel = null; TU = null;
   MT = { evs, mine, opp, theirs: opp, locked: true, slot: [0, 1, 2, 3, 4], res: [], ready() { return true; }, run() { this.res = res; this.wins = res.filter(r => r.w === 0).length; this.winner = this.wins >= 3 ? 0 : 1; return res; } };
   mpArena('Défi entre amis', d);
   $('#goB').textContent = 'Lancer la course'; $('#goB').onclick = runMatch;
   drawGrid(); $('#hand').style.display = 'none'; $('#gtip').textContent = `Placements révélés ! Toi contre ${oppName(d)}.`; sfx('rev');
 }
+/* ---------- tournois entre amis (4 ou 8 joueurs, à élimination directe) ---------- */
+const TOUR = { unsub: null, list: [] };
+const tKey = (r, k) => `r${r}m${k}`;
+const tRounds = t => Math.log2(t.size);
+const tourName = (t, u) => u === (fbUser && fbUser.uid) ? 'toi' : (t.n[t.j.indexOf(u)] || 'Pilote');
+function tPlayers(t, r, k) { if (r === 0) return [t.j[2 * k], t.j[2 * k + 1]]; const a = (t.m[tKey(r - 1, 2 * k)] || {}).w || null, b = (t.m[tKey(r - 1, 2 * k + 1)] || {}).w || null; return [a, b]; }
+const tourChamp = t => (t.m[tKey(tRounds(t) - 1, 0)] || {}).w || null;
+function tourTodo(t) { const me = fbUser.uid; for (let r = 0; r < tRounds(t); r++) for (let k = 0; k < t.size >> (r + 1); k++) { const [a, b] = tPlayers(t, r, k), mm = t.m[tKey(r, k)] || {}; if (a && b && (a === me || b === me) && !mm.w) { if (!mm.d) return { r, k, a, b, start: 1 }; const d = MP.defis.find(x => x.id === mm.d); if (d && (dState(d) === 'play' || dState(d) === 'see')) return { r, k, a, b, d }; } } return null; }
+function tourInit() {
+  if (TOUR.unsub || !window.BDMP.tourListen) return;
+  TOUR.unsub = window.BDMP.tourListen(fbUser, list => { TOUR.list = list; st.tourW = st.tourW || {}; let ch = false;
+    for (const t of list) { if (tourChamp(t) === fbUser.uid && !st.tourW[t.id]) { st.tourW[t.id] = 1; st.bonus += 2; ch = true; setTimeout(() => toast(`🏆 Tu remportes « ${t.nom} » ! +2 boosters`), 600); } }
+    if (ch) { save(); hdr(); } mpBadge(); if (view === 'combat' && clvl === 'ami' && !$('#arena') && !document.querySelector('.modal')) keepY(viewCombat); });
+}
+function tourNew() {
+  const amis = Object.entries(st.amis || {}); const sel = new Set(); const m = document.createElement('div'); m.className = 'modal';
+  const draw = () => { const n = sel.size, ok = n === 3 || n === 7;
+    m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:520px"><div class="info"><h2>🏆 Nouveau tournoi</h2><p class="note">Choisis 3 amis (tournoi à 4) ou 7 amis (tournoi à 8). Élimination directe : chaque match est un défi en 5 épreuves, joué quand chacun veut. Le vainqueur gagne 2 boosters.</p>
+      <div class="tami">${amis.map(([u, f]) => `<button class="chip ${sel.has(u) ? 'on' : ''}" data-f="${u}">${esc(f.nom || 'Ami')}</button>`).join('') || '<p class="note">Ajoute d\'abord des amis avec leur code.</p>'}</div>
+      <p class="note">${n} ami${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} · mode ${st.pmode === 'pilot' ? '🏁 Pilote' : 'Classique'} (celui choisi en haut de la page Course)</p>
+      <div class="acts"><button class="btn red" id="tGo" ${ok ? '' : 'disabled'}>Lancer le tournoi${ok ? ` à ${n + 1}` : ''}</button><button class="btn ghost" id="cls">Annuler</button></div></div></div>`;
+    m.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const u = b.dataset.f; if (sel.has(u)) sel.delete(u); else if (sel.size < 7) sel.add(u); draw(); });
+    const g = $('#tGo', m); if (g) g.onclick = async () => { g.disabled = true; const j = [fbUser.uid, ...sel].sort(() => Math.random() - 0.5);
+      const data = { org: fbUser.uid, nom: `Tournoi de ${MP.me.nom}`, j, n: j.map(u => u === fbUser.uid ? MP.me.nom : (st.amis[u] || {}).nom || 'Pilote'), size: j.length, m: {}, mode: st.pmode === 'pilot' ? 'pilot' : 'classic', cree: Date.now() };
+      try { const id = await window.BDMP.tourCreate(data); m.remove(); toast('Tournoi lancé !'); tourModal({ id, ...data }); } catch (e) { g.disabled = false; toast('Impossible de créer le tournoi (réseau ?)'); } };
+  };
+  draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') m.remove(); });
+}
+function tourModal(t0) {
+  const m = document.createElement('div'); m.className = 'modal';
+  const RN = (r, R) => R - r === 1 ? 'Finale' : R - r === 2 ? 'Demi-finales' : 'Quarts de finale';
+  const draw = () => { const t = TOUR.list.find(x => x.id === t0.id) || t0, R = tRounds(t), me = fbUser.uid, champ = tourChamp(t);
+    m.innerHTML = `<div class="box tbox" style="grid-template-columns:1fr;max-width:760px"><div class="info"><h2>🏆 ${esc(t.nom)}</h2><div class="sub">${t.size} joueurs · ${t.mode === 'pilot' ? '🏁 mode Pilote' : 'mode Classique'}</div>
+      ${champ ? `<div class="tchamp">👑 ${esc(tourName(t, champ))} ${champ === me ? 'remportes' : 'remporte'} le tournoi !</div>` : ''}
+      <div class="brk">${Array.from({ length: R }, (_, r) => `<div class="brc"><small>${RN(r, R)}</small>${Array.from({ length: t.size >> (r + 1) }, (_, k) => { const [a, b] = tPlayers(t, r, k), mm = t.m[tKey(r, k)] || {}; const mine = a && b && (a === me || b === me) && !mm.w;
+        const d = mm.d && MP.defis.find(x => x.id === mm.d), ds = d ? dState(d) : null;
+        const act = !mine ? '' : !mm.d ? `<button class="btn red sm" data-ts="${r}:${k}">Lancer le match</button>` : ds === 'play' ? `<button class="btn red sm" data-tp="${mm.d}">Placer mes pilotes</button>` : ds === 'see' ? `<button class="btn sm" data-tw="${mm.d}">Voir la course</button>` : '<small class="note">En attente de l\'autre joueur</small>';
+        const pl = u => u ? `<span class="${mm.w ? (mm.w === u ? 'win' : 'out') : ''} ${u === me ? 'me' : ''}">${esc(tourName(t, u))}</span>` : '<span class="tbd">…</span>';
+        return `<div class="bm">${pl(a)}${pl(b)}${act}</div>`; }).join('')}</div>`).join('')}</div>
+      <div class="acts"><button class="btn ghost" id="cls">Fermer</button></div></div></div>`;
+    m.querySelectorAll('[data-ts]').forEach(b => b.onclick = async () => { const [r, k] = b.dataset.ts.split(':').map(Number), [a, bb] = tPlayers(t, r, k), opp = a === me ? bb : a;
+      if (rsel.length !== 5) { toast('Compose d\'abord ton équipe de 5 pilotes sur la page Course'); return; } b.disabled = true;
+      try { const ev = shuffleIds(RACE.EVENTS.map(e => e.id)).slice(0, 5), key = tKey(r, k), nm = tourName(t, opp), mode = t.mode === 'pilot' ? 'pilot' : undefined;
+        const id = await window.BDMP.create(fbUser, MP.me, { uid: opp, nom: nm }, ev, mode, { tn: t.id, tm: key });
+        await window.BDMP.tourSet(t.id, key, { a: me, b: opp, d: id }); m.remove();
+        defiPlace({ id, a: me, b: opp, an: MP.me.nom, bn: nm, ev, fa: false, fb: false, mode, tn: t.id, tm: key }); } catch (e) { b.disabled = false; toast('Impossible de lancer le match (réseau ?)'); } });
+    m.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { const d = MP.defis.find(x => x.id === b.dataset.tp); if (!d) return; if (rsel.length !== 5) return toast('Compose d\'abord ton équipe de 5 pilotes sur la page Course'); m.remove(); defiPlace(d); });
+    m.querySelectorAll('[data-tw]').forEach(b => b.onclick = () => { const d = MP.defis.find(x => x.id === b.dataset.tw); if (d) { m.remove(); defiWatch(d); } });
+  };
+  draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') m.remove(); });
+}
+const REACTS = ['GG 🤝', 'Bien joué 👏', '🔥🔥🔥', 'Revanche ! 😤', 'Trop fort 😂', 'La prochaine fois… 😏'];
 function amiFinish() {
   const d = MCTX.d, w = MT.winner, wins = MT.wins, ar = $('#arena'); if (!ar) return;
   st.mpres = st.mpres || {}; const first = !st.mpres[d.id]; const rew = [];
+  if (d.tn && d.tm && window.BDMP.tourSet) window.BDMP.tourSet(d.tn, d.tm, { a: d.a, b: d.b, d: d.id, w: w === 0 ? fbUser.uid : oppUid(d) }).catch(() => {});
   if (first) {
     st.mpres[d.id] = w === 0 ? 'w' : 'l'; const ks = Object.keys(st.mpres); if (ks.length > 80) delete st.mpres[ks[0]];
     st.amis = st.amis || {}; const f = st.amis[oppUid(d)] = st.amis[oppUid(d)] || { nom: oppName(d), w: 0, l: 0 }; if (w === 0) f.w = (f.w || 0) + 1; else f.l = (f.l || 0) + 1;
@@ -643,20 +758,29 @@ function amiFinish() {
   } else rew.push('Course déjà jouée : pas de nouvelle récompense');
   save(); hdr(); sfx(w === 0 ? 'win' : 'lose');
   const e = document.createElement('div'); e.className = 'end' + (w === 1 ? ' lose' : '');
-  e.innerHTML = `<div class="endin"><h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2><p class="note">${wins} épreuve${wins > 1 ? 's' : ''} sur 5 contre ${esc(oppName(d))}</p>
+  e.innerHTML = `<div class="endin">${podiumHTML(w)}<h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2><p class="note">${wins} épreuve${wins > 1 ? 's' : ''} sur 5 contre ${esc(oppName(d))}</p>
     <div class="rews">${rew.map(r => `<span>${esc(r)}</span>`).join('')}</div>
+    <div class="reacts"><small>Envoie une réaction à ${esc(oppName(d))}</small><div>${REACTS.map((r, i) => `<button class="chip" data-rx="${i}">${r}</button>`).join('')}</div></div>
     <div class="acts" style="justify-content:center"><button class="btn red" id="eR">Revanche</button><button class="btn ghost" id="eQ">Retour</button></div></div>`;
   ar.appendChild(e);
+  e.querySelectorAll('[data-rx]').forEach(b => b.onclick = () => { const r = REACTS[+b.dataset.rx]; window.BDMP.react(fbUser, d, r).then(() => toast(`Envoyé : ${r}`)).catch(() => toast('Envoi impossible')); e.querySelectorAll('[data-rx]').forEach(x => x.disabled = true); b.classList.add('on'); });
   $('#eQ', e).onclick = () => { ar.remove(); MT = null; clvl = 'ami'; route('combat'); };
   $('#eR', e).onclick = async () => { const b = $('#eR', e); b.disabled = true;
     if (rsel.length !== 5) { ar.remove(); MT = null; clvl = 'ami'; route('combat'); return toast('Complète ton équipe pour la revanche'); }
-    try { const ev = shuffleIds(RACE.EVENTS.map(x => x.id)).slice(0, 5); const u = oppUid(d); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: oppName(d) }, ev); ar.remove(); MT = null; defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: oppName(d), ev, fa: false, fb: false }); }
+    try { const ev = shuffleIds(RACE.EVENTS.map(x => x.id)).slice(0, 5); const u = oppUid(d); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: oppName(d) }, ev, d.mode); ar.remove(); MT = null; defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: oppName(d), ev, fa: false, fb: false, mode: d.mode }); }
     catch (x) { b.disabled = false; toast('Impossible de lancer la revanche (réseau ?)'); } };
 }
 function ring(pct, label, sub, col) {
   const r = 34, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, pct));
   const ticks = Array.from({ length: 24 }, (_, i) => { const t = i / 24 * Math.PI * 2; return `<line x1="${44 + Math.cos(t) * 40}" y1="${44 + Math.sin(t) * 40}" x2="${44 + Math.cos(t) * (i % 6 ? 38 : 36)}" y2="${44 + Math.sin(t) * (i % 6 ? 38 : 36)}"/>`; }).join('');
   return `<div class="gauge"><svg viewBox="0 0 88 88" aria-hidden="true"><g class="tk">${ticks}</g><circle cx="44" cy="44" r="${r}" class="gtr"/><circle cx="44" cy="44" r="${r}" class="gfl" style="stroke:${col || 'url(#gGold)'};stroke-dasharray:${c};--off:${c * (1 - v / 100)};stroke-dashoffset:${c}"/></svg><b>${label}</b><span>${sub}</span></div>`;
+}
+let G3 = null;
+function G3OK() { if (!window.G3D || !window.THREE) return false; if (G3OK.v === undefined) { try { const c = document.createElement('canvas'); G3OK.v = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (x) { G3OK.v = false; } } return G3OK.v; }
+function g3dKill() { if (G3) { try { G3.destroy(); } catch (x) {} G3 = null; } }
+function g3dMake(el, riders, posters, lv, hr) {
+  try { G3 = new G3D.Garage3D(el, { riders, posters: posters.map(n => img(n, 1)), level: lv, hour: hr, sprite: n => 'img/s/' + pad(n) + '.webp', onPick: n => { sfx('tap'); cardModal(n); } }); }
+  catch (x) { G3 = null; el.remove(); }
 }
 function viewGarage() {
   const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
@@ -671,19 +795,24 @@ function viewGarage() {
   const games = st.stats.w + st.stats.l, wr = games ? Math.round(st.stats.w / games * 100) : 0;
   const nf = nextFreeIn();
   const clanOf = sc && sc.cl ? CLANS[sc.cl].nm : star === 0 ? 'Clans 1 à 5' : star === QUEEN ? 'Clans 6 à 10' : sc ? sc.race : '';
+  g3dKill();
+  const g3h = new Date().getHours(), g3m = g3h >= 7 && g3h < 17 ? ['☀️', 'Jour'] : (g3h >= 17 && g3h < 20) || (g3h >= 6 && g3h < 7) ? ['🌇', 'Crépuscule'] : ['🌙', 'Nuit'];
+  const g3r = ids.filter(n => !isHom(n) && n <= 200).slice(0, 3), g3ok = G3OK() && g3r.length;
+  const g3nx = lv < 5 ? 'Niv. 5 : 2e présentoir' : lv < 10 ? 'Niv. 10 : néon' : lv < 15 ? 'Niv. 15 : 3e présentoir' : lv < 20 ? 'Niv. 20 : trophées' : 'Garage complet';
   $('#main').innerHTML = `<section class="view gar">
     <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs></svg>
     <div class="plate">
       <div class="pmed ${(st.frames || []).length ? 'fr' : ''}"><img src="img/m${st.starter || 0}.webp" alt="">${(st.frames || []).length ? `<i class="frb">${esc(st.frames[st.frames.length - 1])}</i>` : ''}</div>
-      <div class="pinfo"><small>Pilote du club</small><b>${esc(nm)}</b><div class="xpb"><i style="width:${xpPct}%"></i></div><span>${xp} XP · encore ${nxt - xp} XP pour le niveau ${lv + 1} (+1 booster)</span></div>
+      <div class="pinfo" id="myProf" role="button" tabindex="0"><small>${esc(myTitle())} ✎</small><b>${esc(nm)}</b><div class="xpb"><i style="width:${xpPct}%"></i></div><span>${xp} XP · encore ${nxt - xp} XP pour le niveau ${lv + 1} (+1 booster)</span></div>
       <div class="plv"><small>Niv.</small><b>${lv}</b></div>
     </div>
+    ${g3ok ? `<div class="g3d" id="g3d"><div class="g3cap"><b>${g3m[0]} Ton garage · ${g3m[1]}</b><span>${esc(g3nx)} · touche un pilote</span></div></div>` : ''}
     ${newsHTML(p)}
     ${seaHTML()}
     <div class="ggrid"><div>
     ${sc ? `<div class="show">
       <div class="lamp" aria-hidden="true"></div>
-      <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}">${isFoil(star) ? foilHTML(star) : '<i class="holo"></i>'}<i class="glint"></i></div></div>
+      <div class="stage3d"><div class="card3d" id="c3d" data-n="${star}" role="button" tabindex="0" aria-label="Voir ${esc(sc.name)}"><img src="${img(star, 1)}" alt="${esc(sc.name)}">${popHTML(star)}${isFoil(star) ? foilHTML(star) : '<i class="holo"></i>'}<i class="glint"></i></div></div>
       <div class="ped" aria-hidden="true"></div>
       <div class="showcap"><span class="rb" style="color:${RCOL[sc.rar]};border-color:${RCOL[sc.rar]}">${esc(sc.rar)}</span><b>${esc(sc.name)}</b><small>${isHom(star) ? 'Collector' : 'N°' + numL(star)} · ${esc(clanOf)}</small></div>
     </div>` : ''}
@@ -712,13 +841,15 @@ function viewGarage() {
     <div class="sec"><h2 class="sh">L'atelier</h2><div class="atel">
       <div class="ap"><b>Apprendre à jouer</b><p class="note">Une course d'entraînement guidée pas à pas.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
       <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts">${ISADM() ? '<button class="btn" id="admGo">🛠 Panneau admin</button> ' : ''}<button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
+      <div class="ap"><b>Qualité graphique</b><p class="note">« Auto » choisit selon ton téléphone. Passe en « Économie » si les courses saccadent.</p><div class="seg gfxs">${[['auto', 'Auto'], ['haute', 'Haute'], ['eco', 'Économie']].map(([k, l]) => `<button data-gfx="${k}" aria-pressed="${(st.gfx || 'auto') === k}">${l}</button>`).join('')}</div></div>
       <div class="ap"><b>Règles du jeu</b><p class="note">Le livret de règles v1 s'applique. Les capacités au texte ambigu suivent les interprétations validées : voir chaque carte dans la collection.</p>${WEB ? '' : '<p><a href="https://claude.ai/artifact/3zfbmRMVfqxYtaD71uLff4" style="color:var(--gold2)">Ouvrir le livret de règles</a></p>'}</div>
     </div>
     </div>
   </section>`;
+  if (g3ok) g3dMake($('#g3d'), g3r, ids.filter(n => n <= 200 || isHom(n)).slice(0, 3), lv, g3h);
   $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
   $('#tLog').onclick = () => loginModal(true); $('#tTro').onclick = trophModal;
-  const tse = $('#tSea'); if (tse) tse.onclick = seaModal;
+  const tse = $('#tSea'); if (tse) tse.onclick = seaModal; const mp = $('#myProf'); if (mp) mp.onclick = () => profModal(null);
   const tlb = $('#tLb'); if (tlb) tlb.onclick = lbModal; const ttr = $('#tTr'); if (ttr) ttr.onclick = () => route('echanges');
   $('#main').querySelectorAll('[data-news]').forEach(b => b.onclick = () => { const k = b.dataset.news; if (k === 'defi') { clvl = 'ami'; route('combat'); } else if (k === 'ech') route('echanges'); else if (k === 'pk') route('boosters'); else if (k === 'cash') { const c = $('#cashGo'); if (c) c.click(); } });
   $('#cashGo').onclick = () => { const v = cashNow(); if (!v) return; st.points += v; st.cash.t = Date.now(); save(); hdr(); sfx('rare'); coinBurst($('#cashGo'), v); toast(`+${v} points encaissés`); setTimeout(() => view === 'garage' && viewGarage(), 950); };
@@ -730,6 +861,7 @@ function viewGarage() {
   if (WEB) $('#logout').onclick = () => window.BDFB.logout();
   else $('#xfer').onclick = () => { const c = xferCode(st); $('#xferBox').innerHTML = `<textarea readonly rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace">${c}</textarea><div class="acts"><button class="btn" id="xcopy">Copier le code</button></div>`; const ta = $('#xferBox textarea'); ta.onclick = () => ta.select(); $('#xcopy').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Code copié !'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Code copié !'); } }; };
   const ag = $('#admGo'); if (ag) ag.onclick = () => route('admin');
+  $('#main').querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { st.gfx = b.dataset.gfx; save(); toast(st.gfx === 'eco' ? 'Économie : courses plus légères' : st.gfx === 'haute' ? 'Haute : tous les effets' : 'Auto : selon ton téléphone'); keepY(viewGarage); });
   requestAnimationFrame(() => $('#main').querySelectorAll('.gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
   const c3 = $('#c3d');
   if (c3) {
@@ -887,6 +1019,23 @@ function doOpenPack() {
 }
 /* scène d'ouverture : on déchire le booster, puis les cartes se révèlent une à une */
 const RAYC = ['', '', '#c06bff', '#ffcc33', '#ff7a1a', '#ffe9a8', '#ffe9a8', '#ff4d4d'];
+/* mises en scène des grosses raretés avant de retourner la carte */
+function cinema(sc, n, r) {
+  return new Promise(done => {
+    const c = cardOf(n), col = c.cl ? CLANS[c.cl].c : '#ffe9a8', o = document.createElement('div');
+    if (r === 3) { o.className = 'cine ur'; o.style.setProperty('--c', col); o.innerHTML = '<i></i><i></i><i></i>'; sfx('rev'); sc.appendChild(o); sc.classList.add('shake'); setTimeout(() => { o.remove(); sc.classList.remove('shake'); done(); }, 1100); return; }
+    if (r === 4 || r === 5) { o.className = 'cine leg'; o.innerHTML = [0, 1, 2].map(k => `<svg class="bolt" style="--k:${k}" viewBox="0 0 60 200"><path d="M34 0 L12 92 L30 92 L18 200 L50 70 L30 70 L44 0 Z"/></svg>`).join('') + '<b class="cflash"></b>';
+      sc.appendChild(o); SND.thunder(); setTimeout(() => SND.thunder(), 520); sc.classList.add('shake'); if (navigator.vibrate) try { navigator.vibrate([60, 60, 120]); } catch (e) {}
+      setTimeout(() => { o.remove(); sc.classList.remove('shake'); done(); }, 1700); return; }
+    o.className = 'cine ult'; o.innerHTML = `<b class="cflash"></b><div class="cname">${esc(c.name)}</div><div class="cparts">${Array.from({ length: 36 }, (_, k) => `<i style="--a:${k * 10}deg;--d:${(k % 6) * 40}ms"></i>`).join('')}</div>`;
+    sc.appendChild(o); [0, 650, 1300].forEach(t => setTimeout(() => SND.heart(), t));
+    setTimeout(() => { o.classList.add('boom'); SND.boom(); sc.classList.add('shake'); if (navigator.vibrate) try { navigator.vibrate([100, 50, 200]); } catch (e) {} }, 1900);
+    setTimeout(() => { o.classList.add('fade'); sc.classList.remove('shake'); done(); }, 2700); setTimeout(() => o.remove(), 3900);
+  });
+}
+const SND = { thunder() { if (!sndOn() || !ac()) return; try { noise(1.2, 0.55, 120, 40); noise(0.25, 0.4, 2400, 600); tone('sawtooth', 60, 30, 0.9, 0.2); } catch (e) {} },
+  heart() { if (!sndOn() || !ac()) return; try { tone('sine', 70, 40, 0.18, 0.7); tone('sine', 65, 38, 0.16, 0.5, 0.2); } catch (e) {} },
+  boom() { if (!sndOn() || !ac()) return; try { noise(1.6, 0.6, 300, 50); tone('sine', 90, 25, 1.4, 0.7); tone('triangle', 880, 1760, 0.8, 0.12, 0.1); } catch (e) {} } };
 function revealCards(cards, title, done, newOnes = new Set(cards), withPack = false) {
   const order = cards.map((n, i) => ({ n, i })).sort((a, b) => rk(a.n) - rk(b.n) || a.i - b.i).map(x => x.n); // la plus rare en dernier
   const sc = document.createElement('div'); sc.className = 'scene';
@@ -930,7 +1079,7 @@ function revealCards(cards, title, done, newOnes = new Set(cards), withPack = fa
       if (r >= 4) { const b = $('#burst', sc); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); if (navigator.vibrate) try { navigator.vibrate([40, 40, 80]); } catch (e) {} }
       hint.textContent = i < els.length - 1 ? 'Glisse la carte pour voir la suivante' : 'Glisse la carte pour le récapitulatif';
     };
-    if (r >= 3) { busy = true; sfx('rev'); el.classList.add('charge'); hint.textContent = '…'; setTimeout(go, 900); } else go();
+    if (r >= 3) { busy = true; el.classList.add('charge'); hint.textContent = '…'; cinema(sc, n, r).then(go); } else go();
   };
   const throwTop = dir => {
     const el = els[i]; el.style.setProperty('--fx', (dir || 1) * 130 + 'vw'); el.classList.add('gone');
@@ -961,7 +1110,21 @@ function revealCards(cards, title, done, newOnes = new Set(cards), withPack = fa
 }
 
 /* ---------- Collection ---------- */
-let colTab = 0;
+let colTab = 0, colPage = 0;
+const chunk = (a, k) => { const o = []; for (let i = 0; i < a.length; i += k) o.push(a.slice(i, i + k)); return o; };
+/* le classeur : on tourne les pages au doigt */
+function binderInit() {
+  const P = $('#pages'); if (!P || !P.classList.contains('pages')) return; const pages = [...P.querySelectorAll('.page')], info = $('#pInfo');
+  const per = () => (P.clientWidth > 640 ? 2 : 1);
+  const upd = () => { const w = P.clientWidth / per(), x = P.scrollLeft; colPage = Math.round(x / w);
+    pages.forEach((pg, i) => { const d = (i * w - x) / w; const c = Math.max(-1, Math.min(1, d - (per() === 2 && d > 0.5 ? 1 : 0)));
+      pg.style.transform = per() === 2 ? '' : `perspective(1400px) rotateY(${-c * 28}deg) scale(${1 - Math.abs(c) * 0.08})`; pg.style.opacity = 1 - Math.min(0.5, Math.abs(c) * 0.5); });
+    if (info) info.textContent = `Page ${Math.min(pages.length, colPage + 1)}${per() === 2 && colPage + 2 <= pages.length ? '-' + (colPage + 2) : ''} / ${pages.length}`; };
+  P.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true });
+  const go = k => { const w = P.clientWidth / per(); P.scrollTo({ left: Math.max(0, Math.min(pages.length - 1, colPage + k * per())) * w, behavior: 'smooth' }); sfx('swish'); };
+  $('#pPrev').onclick = () => go(-1); $('#pNext').onclick = () => go(1);
+  P.scrollLeft = colPage * (P.clientWidth / per()); upd();
+}
 let colSort = 'num', colFilt = 'all';
 const canUp = n => { if (isHom(n) || !owned(n)) return false; const u = upgCost(n); return !!u && owned(n) - 1 >= u.d && st.points >= u.p; };
 function viewCollection() {
@@ -994,17 +1157,20 @@ function viewCollection() {
     ${ban}
     <div class="ctools">
       <div class="seg" role="group" aria-label="Afficher">${[['all', 'Toutes'], ['own', 'Obtenues'], ['miss', 'Manquantes'], ['up', '▲ Évolution']].map(([k, l]) => `<button data-f="${k}" aria-pressed="${colFilt === k}">${l}</button>`).join('')}</div>
+      <div class="seg cview" role="group" aria-label="Vue">${[['binder', '📖 Classeur'], ['grid', '▦ Liste']].map(([k, l]) => `<button data-v="${k}" aria-pressed="${(st.colView || 'binder') === k}">${l}</button>`).join('')}</div>
       <label class="csort">Trier <select id="cSort"><option value="num" ${colSort === 'num' ? 'selected' : ''}>par numéro</option><option value="rar" ${colSort === 'rar' ? 'selected' : ''}>par rareté</option><option value="lvl" ${colSort === 'lvl' ? 'selected' : ''}>par niveau</option></select></label>
     </div>
-    <div class="binder">${shown.length ? `<div class="grid cgrid">${shown.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && !isHom(n) ? lvOf(n) : 0; const up = canUp(n);
+    <div class="binder ${st.colView === 'grid' ? '' : 'bk'}">${shown.length ? `<div class="${st.colView === 'grid' ? 'grid cgrid' : 'pages'}" id="pages">${(st.colView === 'grid' ? [shown] : chunk(shown, 9)).map((pgL, pi, PG) => (st.colView === 'grid' ? '' : `<section class="page"><div class="grid cgrid pg9">`) + pgL.map((n, i) => { const o = owned(n); const c = cardOf(n); const lv = o && !isHom(n) ? lvOf(n) : 0; const up = canUp(n);
       return `<button class="cd ${o ? 'own' : 'miss'}" data-n="${n}" style="--rc:${RCOL[c.rar]};--i:${Math.min(i, 24)}" aria-label="${o ? esc(c.name) + (lv > 1 ? ', niveau ' + lv : '') : 'Carte manquante N°' + (isHom(n) ? 'Hommage' : numL(n))}"><img loading="lazy" src="${o ? img(n) : back(n)}" alt="">${o ? foilHTML(n) : ''}
-        ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${isHom(n) ? '???' : 'N°' + numL(n)}</span>`}</button>`; }).join('')}</div>`
+        ${o ? `${o > 1 ? `<span class="qty">×${o}</span>` : ''}${lv > 1 ? `<span class="clv">★${lv}</span>` : ''}${up ? '<span class="cupb" title="Évolution possible">▲</span>' : ''}` : `<span class="no">${isHom(n) ? '???' : 'N°' + numL(n)}</span>`}</button>`; }).join('') + (st.colView === 'grid' ? '' : `</div><span class="pnum">${pi + 1} / ${PG.length}</span></section>`)).join('')}</div>${st.colView === 'grid' ? '' : `<div class="pnav"><button id="pPrev" aria-label="Page précédente">‹</button><span id="pInfo"></span><button id="pNext" aria-label="Page suivante">›</button></div>`}`
       : `<p class="note cempty">${colFilt === 'up' ? 'Aucune carte ne peut évoluer pour l\'instant : il faut des doublons et des points de garage.' : colFilt === 'miss' ? 'Rien ne manque ici : bravo !' : 'Aucune carte dans cette vue.'}</p>`}</div>
     <p class="note" style="text-align:center;margin-top:14px">Touche une carte pour la voir en grand, la retourner ou la faire évoluer.</p>
   </section>`;
-  $('#main').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { colTab = +b.dataset.t; viewCollection(); });
-  $('#main').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { colFilt = b.dataset.f; viewCollection(); });
-  $('#cSort').onchange = e => { colSort = e.target.value; viewCollection(); };
+  $('#main').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { colTab = +b.dataset.t; colPage = 0; viewCollection(); });
+  $('#main').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { colFilt = b.dataset.f; colPage = 0; viewCollection(); });
+  $('#cSort').onchange = e => { colSort = e.target.value; colPage = 0; viewCollection(); };
+  $('#main').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { st.colView = b.dataset.v; save(); viewCollection(); });
+  binderInit();
   const cu = $('#cupB'); if (cu) cu.onclick = () => { colFilt = 'up'; colTab = 0; viewCollection(); };
   $('#main').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = nk(b.dataset.n); cardModal(n, canUp(n) ? 'evo' : undefined); });
   requestAnimationFrame(() => $('#main').querySelectorAll('.cring .gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
@@ -1030,7 +1196,7 @@ function cardModal(n, tab) {
   if (isP && ab && ab.passive) wait = 'Déclenchement automatique';
   const nums = isHom(n) ? homNums(n).slice().sort((a, b) => a - b) : [];
   const price = PRICE[c.rar];
-  m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}">${o ? foilHTML(n) : ''}<img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
+  m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}">${o ? popHTML(n) + foilHTML(n) : ''}<img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
     <div class="info">
       <h2>${o ? esc(c.name) : 'Carte non obtenue'}</h2>
       <div class="sub">${isHom(n) ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · jouable avec les clans 001 à 005' : n === QUEEN ? 'N°000-II · Ultime 1/1 · jouable avec les clans 006 à 010' : n === COLLECTOR ? 'N°T-200 · Trophée · débloquée avec les 200 cartes des clans' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
@@ -1132,13 +1298,16 @@ function viewCombat() {
   const legIn = rsel.some(isLegN);
   const lvlCard = k => `<button class="dif ${clvl === k ? 'on' : ''}" data-l="${k}" aria-pressed="${clvl === k}"><span class="dic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${LVINFO[k].ic}</svg></span><b>${LVL[k].nm}</b><small>${LVINFO[k].d}</small><em>${LVINFO[k].r}</em></button>`;
   $('#main').innerHTML = `<section class="view crs">
+    <div class="pmode" role="radiogroup" aria-label="Mode de course">${[['classic', '🏍️', 'Classique', 'Tu composes, tu regardes'], ['pilot', '🏁', 'Pilote', 'Départ + nitro · +25 % de gains']].map(([k, i, t, d]) => `<button data-pm="${k}" role="radio" aria-checked="${(st.pmode || 'classic') === k}"><span>${i}</span><b>${t}</b><small>${d}</small></button>`).join('')}</div>
     ${R ? `<div class="rbanner"><img src="img/m${R.cl}.webp" alt=""><div><b>${R.king === 'q' ? 'Le défi de la Queen' : R.king ? 'Le défi du King' : `Route du clan ${esc(CLANS[R.cl].nm)} · étape ${R.s + 1}${R.s === 5 ? ' (boss)' : ''}`}</b><span class="note">5 épreuves · ordinateur ${LVL[R.st.lvl].nm}</span></div><button class="chip" id="rCancel" style="min-height:40px">Annuler</button></div>`
     : `<div class="crhead"><img src="img/m9.webp" alt=""><div><h1>Course</h1><p class="note">5 épreuves face à un adversaire : 3 gagnées = victoire, et des cartes à retourner.</p></div></div>
     <button class="routeCta" id="goRoute"><img src="img/m0.webp" alt=""><div><b>Route des Clans</b><span>5 routes, 30 étapes, des boss et The King au bout.</span></div><span class="chip">${routeStars()} ★</span></button>
+    ${bossHTML()}
     <h2 class="sh step"><span>1</span>Choisis la difficulté</h2>
     <div class="difs ${MPON() ? 'four' : ''}">${Object.keys(LVL).map(lvlCard).join('')}${MPON() ? `<button class="dif ami ${clvl === 'ami' ? 'on' : ''}" data-l="ami" aria-pressed="${clvl === 'ami'}"><span class="dic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19a5 5 0 0 1 10 0M11 19a5 5 0 0 1 10 0"/></svg></span><b>Amis</b><small>Défi</small><em>+25 pts · 40 XP</em>${mpTodo() ? `<i class="nbdg">${mpTodo()}</i>` : ''}</button>` : ''}</div>
     ${MPON() && clvl === 'ami' ? amiPanel() : ''}`}
     <h2 class="sh step"><span>${R ? 1 : MPON() && clvl === 'ami' ? 3 : 2}</span>${MPON() && clvl === 'ami' && !R ? 'Ton équipe pour les défis' : 'Compose ton équipe'}</h2>
+    ${steamsHTML()}
     <div class="teambar" id="teambar">
       <div class="tbslots">${[0, 1, 2, 3, 4].map(i => { const n = rsel[i]; return n !== undefined
         ? `<button class="tslot on" data-s="${i}" aria-label="Retirer ${esc(byId[n].name)}" style="--rc:${RCOL[byId[n].rar]}"><img src="${img(n)}" alt=""><i class="tx">✕</i><small>${costOf(n)}</small></button>`
@@ -1178,6 +1347,10 @@ function viewCombat() {
     const nb = $('#teambar'); if (nb && i < 0) { nb.classList.remove('bump2'); void nb.offsetWidth; nb.classList.add('bump2'); }
   });
   const au = $('#auto'); if (au) au.onclick = () => { rsel = autoRaceTeam(); sfx('flip'); keepY(viewCombat); };
+  M.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const t = (st.teams.saved || [])[+b.dataset.st]; if (!t) return; const ok = t.t.filter(n => owned(n)); rsel = ok.slice(0, 5); if (ok.length < t.t.length) toast('Certaines cartes ne sont plus dans ta collection'); sfx('flip'); keepY(viewCombat); });
+  const sv = $('#stSave'); if (sv) sv.onclick = () => teamsModal();
+  const bg = $('#bossGo'); if (bg) bg.onclick = bossGo;
+  M.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { st.pmode = b.dataset.pm; save(); sfx('flip'); if (st.pmode === 'pilot' && !st.pmHelp) { st.pmHelp = 1; save(); pilotHelp(); } keepY(viewCombat); });
   if (MPON() && clvl === 'ami' && !R) bindAmi(M, full && u <= B$);
   const ga = $('#goAmi'); if (ga) ga.onclick = () => { const p = $('#amiP'); if (p) scrollTo({ top: p.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); };
   const go = $('#go'); if (go) go.onclick = () => {
@@ -1212,9 +1385,10 @@ let MT = null, MCTX = null, mSel = null, TU = null;
 const fmtT = t => t >= 60 ? `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}` : t.toFixed(2).replace('.', ',') + ' s';
 const wTxt = ev => Object.keys(ev.w).map(k => `${SN[k]} ${Math.round(ev.w[k] * 100)} %`).join(' · ');
 async function startMatch(team, opp, ctx) {
+  if (ctx.kind === 'free' || ctx.kind === 'route') ctx.pilot = st.pmode === 'pilot';
   MCTX = ctx; const lvl = ctx.lvl || 'run';
   const o = opp || raceOpp(team, lvl);
-  MT = new RACE.Match(team.map(rcard), o.team.map(n => aiRacer(n, o.lv || 1)), { lvl });
+  MT = new RACE.Match(team.map(rcard), o.team.map(n => aiRacer(n, o.lv || 1)), { lvl, rng: ctx.rng });
   MT.oppCl = o.cl; MT.oppLv = o.lv || 1; mSel = null;
   TU = ctx.kind === 'tuto' ? { step: 0 } : null;
   const ar = document.createElement('div'); ar.className = 'arena grid5'; ar.id = 'arena';
@@ -1259,6 +1433,185 @@ function drawGrid() {
   $('#gtip').textContent = mSel !== null ? `${MT.mine[mSel].c.name} : touche l'épreuve où l'envoyer.` : 'Touche un de tes pilotes en bas, puis l\'épreuve où tu veux l\'envoyer.';
   if (TU && ready && TU.step < 2) { TU.step = 2; coach({ el: '#goB', title: 'Prêt ?', text: 'Tout le monde est sur la grille. Lance la course !', wait: 1, pos: 'top' }); }
 }
+/* ---------- mode Pilote : feux de départ, nitro, réflexes de l'ordinateur ---------- */
+const AIREF = { balade: [0.05, 0.45], run: [0.25, 0.7], legende: [0.5, 0.95] };
+function pilotOf(r) {
+  if (!MCTX) return null;
+  if (MCTX.kind === 'ami') { const c = r.ch; return c ? { replay: 1, me: c.me, op: c.op, opN: 0.3 + ((c.op.n * 1000) % 7) / 40 } : null; }
+  if (!MCTX.pilot) return null;
+  const L = AIREF[MCTX.lvl] || AIREF.run, tot = L[0] + Math.random() * (L[1] - L[0]);
+  return { live: 1, I: r.a.I, M: r.a.M, aiS: tot * 0.45, aiN: tot * 0.55, opN: 0.3 + Math.random() * 0.15 };
+}
+function aiNitro() { const L = AIREF[(MCTX && MCTX.lvl) || 'run']; return (L[0] + Math.random() * (L[1] - L[0])) * 0.55; }
+function applyB(r, times, k, b, what) { if (!b) return; times[k] = Math.max(1, times[k] - b); }
+const fmtB = b => (b >= 0 ? '−' : '+') + Math.abs(b).toFixed(2).replace('.', ',') + ' s';
+function qteFlash(host, txt, cls) { const f = document.createElement('div'); f.className = 'qflash ' + (cls || ''); f.innerHTML = txt; host.appendChild(f); setTimeout(() => f.remove(), 1500); }
+/* les feux : 3 rouges, puis le vert après un délai au hasard ; on touche l'écran au vert */
+function startLights(d, pil, r, opt = {}) {
+  return new Promise(done => {
+    const host = opt.host || d.querySelector('#d3v') || d; const o = document.createElement('div'); o.className = 'lights';
+    o.innerHTML = `<div class="lamps"><i></i><i></i><i></i><i class="g"></i></div><p>${pil.replay ? 'Départ' : 'Touche l\'écran au feu vert !'}</p>`; host.appendChild(o);
+    const L = o.querySelectorAll('i'); let green = 0, fin = false, tm = [];
+    const W = 0.2 + Math.max(0, ((pil.I || 80) - 80)) * 0.002;
+    const end = (me, label, cls) => { if (fin) return; fin = true; tm.forEach(clearTimeout); document.removeEventListener('pointerdown', tap, true);
+      if (!pil.replay) qteFlash(host, `${label}<b>${fmtB(me)}</b>`, cls); setTimeout(() => o.remove(), 350); o.classList.add('out');
+      done({ me, op: pil.replay ? pil.op.s : pil.aiS }); };
+    const tap = e => { if (fin || pil.replay) return; e.preventDefault(); e.stopPropagation();
+      if (!green) { sfx('lose'); return end(-0.3, 'FAUX DÉPART', 'bad'); }
+      const rt = (performance.now() - green) / 1000;
+      if (rt < W) { sfx('rare'); if (navigator.vibrate) try { navigator.vibrate(30); } catch (x) {} end(0.45, 'DÉPART PARFAIT !', 'top'); }
+      else if (rt < W + 0.15) end(0.25, 'BON DÉPART', 'good'); else if (rt < 0.6) end(0.1, 'DÉPART CORRECT', ''); else end(0, 'TROP LENT', 'bad'); };
+    if (!pil.replay) document.addEventListener('pointerdown', tap, true);
+    [0, 1, 2].forEach(k => tm.push(setTimeout(() => { L[k].classList.add('on'); sfx('flip'); }, 500 + k * 550)));
+    const gAt = 500 + 3 * 550 + 900 + Math.random() * 1500;
+    tm.push(setTimeout(() => { [0, 1, 2].forEach(k => L[k].classList.remove('on')); L[3].classList.add('on'); green = performance.now(); sfx('rev');
+      if (pil.replay) end(pil.me.s, '', ''); }, gAt));
+    tm.push(setTimeout(() => end(0, 'TROP LENT', 'bad'), gAt + 1500));
+  });
+}
+/* le nitro : un curseur va et vient, on touche quand il est dans la zone verte */
+function nitroQTE(d, pil, r, opt = {}) {
+  return new Promise(done => {
+    const host = opt.host || d.querySelector('#d3v') || d;
+    if (pil.replay) { const b = pil.me.n; if (b > 0) qteFlash(host, `NITRO<b>${fmtB(b)}</b>`, 'good'); return done(b); }
+    const g = Math.min(0.3, 0.12 + Math.max(0, (pil.M || 80) - 80) * 0.004), c0 = 0.3 + Math.random() * 0.4;
+    const o = document.createElement('div'); o.className = 'nqte';
+    o.innerHTML = `<div class="nbar"><span class="no" style="left:${(c0 - g * 1.9) * 100}%;width:${g * 3.8 * 100}%"></span><span class="ng" style="left:${(c0 - g / 2) * 100}%;width:${g * 100}%"></span><i class="ncur"></i></div><button class="nbtn">NITRO</button>`;
+    host.appendChild(o); const cur = o.querySelector('.ncur'); const t0 = performance.now(); let fin = false, x = 0;
+    const loop = now => { if (fin) return; const t = (now - t0) / 1000; x = 0.5 - 0.5 * Math.cos(t * Math.PI * 1.7); cur.style.left = (x * 100) + '%'; if (t > 2.6) return end(); requestAnimationFrame(loop); };
+    const end = hit => { if (fin) return; fin = true; document.removeEventListener('pointerdown', tap, true); o.classList.add('out'); setTimeout(() => o.remove(), 300);
+      let b = 0, lab = 'NITRO RATÉ', cls = 'bad';
+      if (hit) { const dd = Math.abs(x - c0); if (dd <= g / 2) { b = 0.55; lab = 'NITRO PARFAIT !'; cls = 'top'; } else if (dd <= g * 1.9) { b = 0.28; lab = 'NITRO'; cls = 'good'; } }
+      qteFlash(host, `${lab}${b ? `<b>${fmtB(b)}</b>` : ''}`, cls); if (b && navigator.vibrate) try { navigator.vibrate(b > 0.5 ? 50 : 20); } catch (x2) {}
+      done(b); };
+    const tap = e => { e.preventDefault(); e.stopPropagation(); end(true); };
+    document.addEventListener('pointerdown', tap, true); requestAnimationFrame(loop);
+  });
+}
+/* tour de chauffe des défis en mode Pilote : 5 départs et 5 nitros, enregistrés */
+function chauffe(racers, evs) {
+  return new Promise(done => {
+    const m = document.createElement('div'); m.className = 'modal chauffe';
+    m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:520px"><div class="info"><h2>🏁 Tour de chauffe</h2><p class="note">Défi en mode Pilote : pour chacune des 5 épreuves, un départ puis un nitro. Tes réflexes sont enregistrés et comptent dans la course.</p>
+      <div class="chs">${evs.map((ev, i) => `<span data-i="${i}">${i + 1}</span>`).join('')}</div><div class="chost" id="chH"></div>
+      <div class="acts"><button class="btn red" id="chGo">C'est parti</button><button class="btn ghost" id="chX">Annuler</button></div></div></div>`;
+    document.body.appendChild(m); const H = $('#chH', m), out = [];
+    $('#chX', m).onclick = () => { m.remove(); done(null); };
+    $('#chGo', m).onclick = async () => { $('#chGo', m).remove(); $('#chX', m).remove();
+      for (let i = 0; i < 5; i++) { const r = racers[i]; const dots = m.querySelectorAll('.chs span'); dots[i].classList.add('cur');
+        H.innerHTML = `<div class="chc"><img src="img/s/${pad(r.n)}.webp" alt=""><b>${esc(evs[i].nm)}</b><small>${esc(r.c.name)}</small></div>`;
+        const pil = { live: 1, I: r.I, M: r.M, aiS: 0 };
+        const a = await startLights(null, pil, null, { host: H }); await pause(700);
+        const n = await nitroQTE(null, pil, null, { host: H }); await pause(600);
+        out.push({ s: Math.round(a.me * 100) / 100, n: Math.round(n * 100) / 100 }); dots[i].classList.remove('cur'); dots[i].classList.add('ok'); }
+      m.remove(); done(out); };
+  });
+}
+/* ---------- le boss du jour : le même pour tout le monde ---------- */
+function bossToday() {
+  const d = today(); let h = 2166136261; for (const ch of d) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const cl = CLS[h % CLS.length], P = CARDS.filter(c => c.cl === cl), by = r => P.filter(c => c.rar === r).sort((a, b) => tot(b) - tot(a));
+  const team = [by('Légendaire')[0], ...by('Ultra Rare').slice(0, 2), ...by('Épique').slice(0, 2)].filter(Boolean).map(c => c.n);
+  const lv = 3 + (h >> 4) % 3;
+  return { d, cl, team, lv, seed: h, leader: team[0] };
+}
+function bossHTML() {
+  const B = bossToday(), S = st.boss && st.boss.d === B.d ? st.boss : { tries: 0, best: null }, left = Math.max(0, 3 - S.tries), c = byId[B.leader];
+  return `<div class="bossd" style="--c:${CLANS[B.cl].c}"><img src="${img(B.leader, 1)}" alt=""><div><small>👹 Boss du jour · clan ${esc(CLANS[B.cl].nm)} · niveau ${B.lv}</small><b>${esc(c.name)} et sa bande</b>
+    <span>${S.best !== null ? `Ton record : ${S.best >= 0 ? '+' : ''}${S.best.toFixed(2).replace('.', ',')} s · ` : ''}${left} essai${left > 1 ? 's' : ''} restant${left > 1 ? 's' : ''} aujourd'hui</span></div>
+    <button class="btn red sm" id="bossGo" ${left ? '' : 'disabled'}>${left ? 'Affronter' : 'Demain !'}</button></div>`;
+}
+function bossGo() {
+  const B = bossToday(), S = st.boss && st.boss.d === B.d ? st.boss : { tries: 0 };
+  if (S.tries >= 3) return toast('Plus d\'essai aujourd\'hui : reviens demain');
+  if (rsel.length !== 5) return toast('Compose d\'abord ton équipe de 5 pilotes ci-dessous');
+  st.teams.race = rsel.slice(); save();
+  startMatch(rsel.slice(), { cl: B.cl, team: B.team, lv: B.lv }, { kind: 'boss', lvl: 'legende', rng: mulberry(B.seed) });
+}
+function steamsHTML() {
+  const L = st.teams.saved || [];
+  return `<div class="steams"><span>Mes équipes</span>${L.map((t, i) => `<button class="chip ${t.t.length === rsel.length && t.t.every(n => rsel.includes(n)) ? 'on' : ''}" data-st="${i}">${esc(t.nm)}</button>`).join('')}<button class="chip add" id="stSave">${L.length ? '⚙' : '＋ Enregistrer cette équipe'}</button></div>`;
+}
+function teamsModal() {
+  st.teams.saved = st.teams.saved || []; const L = st.teams.saved; const m = document.createElement('div'); m.className = 'modal';
+  const draw = () => { m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:520px"><div class="info"><h2>Mes équipes</h2><p class="note">Jusqu'à 4 équipes enregistrées. Touche une équipe sur la page Course pour la charger.</p>
+    <div class="stl">${L.map((t, i) => `<div class="str"><input data-rn="${i}" value="${esc(t.nm)}" maxlength="20"><div class="stc">${t.t.map(n => `<img src="${img(n)}" alt="">`).join('')}</div><button class="btn ghost sm" data-rp="${i}" ${rsel.length === 5 ? '' : 'disabled'}>Remplacer</button><button class="btn ghost sm" data-rm="${i}">✕</button></div>`).join('') || '<p class="note">Aucune équipe pour l\'instant.</p>'}</div>
+    <div class="acts">${L.length < 4 ? `<button class="btn" id="stAdd" ${rsel.length === 5 ? '' : 'disabled'}>＋ Enregistrer l'équipe actuelle</button>` : ''}<button class="btn ghost" id="cls">Fermer</button></div>${rsel.length === 5 ? '' : '<p class="note">Compose d\'abord une équipe de 5 pilotes.</p>'}</div></div>`;
+    m.querySelectorAll('[data-rn]').forEach(inp => inp.onchange = () => { L[+inp.dataset.rn].nm = inp.value.trim() || `Équipe ${+inp.dataset.rn + 1}`; save(); });
+    m.querySelectorAll('[data-rp]').forEach(b => b.onclick = () => { L[+b.dataset.rp].t = rsel.slice(); save(); toast('Équipe remplacée'); draw(); });
+    m.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { L.splice(+b.dataset.rm, 1); save(); draw(); });
+    const ad = $('#stAdd', m); if (ad) ad.onclick = () => { L.push({ nm: `Équipe ${L.length + 1}`, t: rsel.slice() }); save(); toast('Équipe enregistrée'); draw(); };
+  };
+  draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') { m.remove(); keepY(viewCombat); } });
+}
+function pilotHelp() {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:480px"><div class="info"><h2>🏁 Mode Pilote</h2>
+    <ol class="phelp"><li><b>Départ</b> : trois feux rouges, puis le vert. Touche l'écran dès qu'il s'allume. Départ parfait : −0,45 s. Trop tôt : faux départ, +0,30 s.</li>
+    <li><b>Nitro</b> : en pleine course, un curseur va et vient. Touche quand il est dans la zone verte : −0,55 s.</li>
+    <li>L'<b>Instinct</b> de ton pilote élargit la fenêtre du départ parfait, sa <b>Maîtrise</b> élargit la zone verte.</li>
+    <li>L'ordinateur a aussi ses réflexes. En échange, tes gains sont augmentés de 25 %.</li></ol>
+    <div class="acts"><button class="btn" id="cls">Compris</button></div></div></div>`;
+  document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
+}
+/* le podium de fin de course */
+function podiumHTML(w) {
+  if (!MT || !MT.res || !MT.res.length) return '';
+  const wonR = MT.res.filter(r => r.w === 0).sort((a, b) => b.gap - a.gap), mvp = (wonR[0] || MT.res.slice().sort((a, b) => a.gap - b.gap)[0]).a;
+  return `<div class="podium ${w === 0 ? 'win' : 'lose'}">${w === 0 ? '<div class="confe" aria-hidden="true">' + Array.from({ length: 28 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.15}s;--c:${['#ff4f6a', '#ffd23e', '#3dc4ff', '#7dff5a', '#fff', '#b48cff'][i % 6]}"></i>`).join('') + '</div>' : ''}
+    <div class="pstep"><img src="${img(mvp.n, 1)}" alt="${esc(mvp.c.name)}"><small>${w === 0 ? 'Pilote du match' : 'Meilleur pilote'}</small><b>${esc(mvp.c.name)}</b></div>
+    <div class="pblk"><span>1</span></div>
+    <div class="precap">${MT.res.map((r, i) => `<span class="${r.w === 0 ? 'ok' : 'ko'}" title="${esc(r.ev.nm)}">${i + 1}<b>${r.w === 0 ? '✓' : '✗'}</b><small>${r.gap.toFixed(2).replace('.', ',')}</small></span>`).join('')}</div>
+    ${w === 0 ? '<div class="stamp">VICTOIRE</div>' : ''}</div>`;
+}
+/* son moteur : fabriqué par l'appli selon la marque, le moteur et le type de chaque moto */
+const ENGD = '0:V2:cu,1:V2:cu,2:V2:cu,3:V2:to,4:V2:ro,5:V2:cu,6:V2:cu,7:V2:to,8:V2:cu,9:V2:cu,10:V2:to,11:V2:vi,12:V2:cu,13:V2:to,14:V2:to,15:V2:cu,16:V2:sc,17:V2:cu,18:V2:sc,19:V2:to,20:V2:dr,21:V2:cu,22:V2:cu,23:V2:cu,24:V2:cu,25:V2:cu,26:V2:cu,27:V2:to,28:V2:to,29:V2:to,30:V2:to,31:V2:to,32:V2:tr,33:V2:cu,34:V2:cu,35:V2:dr,36:V2:cu,37:V2:cu,38:V2:cu,39:V2:cu,40:V2:vi,41:S1:ro,42:V2:ro,43:V2:ro,44:S1:cr,45:V2:ro,46:V2:cu,47:V2:sp,48:V2:ro,49:V2:tr,50:V2:ro,51:V2:sp,52:V2:ro,53:V2:co,54:T4:co,55:V2:cu,56:V2:co,57:V2:to,58:V2:cu,59:V2:ro,60:V2:ro,61:L2:sc,62:L2:ro,63:L2:sp,64:V4:tr,65:L2:dr,66:L2:tr,67:L2:sm,68:L2:sc,69:V4:ro,70:L2:cu,71:L2:vi,72:L2:vi,73:L2:vi,74:L2:vi,75:L2:sp,76:L2:vi,77:L2:tr,78:L2:sc,79:V4:co,80:V4:co,81:S1:vi,82:S1:vi,83:S1:cu,84:S1:ro,85:S1:sc,86:S1:tr,87:P2:ro,88:P2:ro,89:P2:cu,90:P2:cu,91:P2:sc,92:S1:ro,93:S1:tr,94:S1:cr,95:S1:ro,96:S1:cu,97:E:el,98:P2:vi,99:S1:vi,100:P2:vi,101:P2:ro,102:P2:vi,103:S1:tr,104:I4:sp,105:P2:tr,106:P2:cu,107:I4:ro,108:P2:sp,109:P2:cu,110:V2:to,111:T3t:vi,112:I4:vi,113:P2:tr,114:C4:ro,115:V2:cu,116:I4:to,117:S1:cr,118:I4:to,119:I4:sp,120:C4:co,121:S1:tr,122:B2:tr,123:B2:cu,124:P2:ro,125:B2:cu,126:I6:to,127:I4:ro,128:S1:ro,129:B2:ro,130:B2:tr,131:B2:vi,132:I4:vi,133:B2:vi,134:B2:cr,135:B2:to,136:B2:vi,137:E:sk,138:B2:vi,139:B2:sp,140:I4:co,141:S1:tr,142:S1:tr,143:T1:cr,144:I4:ro,145:P2:ro,146:V2:cu,147:P2:tr,148:V4:to,149:T3:sp,150:P2:sk,151:S1:cr,152:S1:vi,153:V4:dr,154:V2:cu,155:S1:vi,156:T2:vi,157:T3:to,158:I4:to,159:X4:ro,160:X4:co,161:P2:vi,162:S1:ro,163:S1:sc,164:T3:ro,165:T3:ro,166:P2:cu,167:P2:cu,168:T3:tr,169:P2:cu,170:P2:vi,171:T3:sp,172:P2:ro,173:T3:tr,174:P2:sc,175:T3:vi,176:T3:tr,177:P2:ro,178:T3:sp,179:P2:sc,180:T3:dr,181:S1:ro,182:S1:mm,183:P2:cu,184:V2:cu,185:P2:tr,186:P2:ro,187:V4:cu,188:T3:sp,189:V2:cu,190:V2:to,191:V2:cu,192:S1:tr,193:I4:dr,194:S1:sk,195:I4:sp,196:P2:to,197:S1:mm,198:P2:ro,199:P2:tr,200:V4:co,201:I4:sp,202:V2:cu';
+const ENG = {}; ENGD.split(',').forEach(x => { const [n, f, t] = x.split(':'); ENG[n] = { f, t }; });
+const EFAM = { // cylindres, temps, irrégularité, timbre
+  V2: { cyl: 2, irr: 0.75, wave: 'sawtooth', lp: 0.9 }, L2: { cyl: 2, irr: 0.45, wave: 'sawtooth', lp: 1.2 }, V4: { cyl: 4, irr: 0.35, wave: 'sawtooth', lp: 1.3 },
+  P2: { cyl: 2, irr: 0.15, wave: 'sawtooth', lp: 1.1 }, B2: { cyl: 2, irr: 0.25, wave: 'triangle', lp: 0.9 }, S1: { cyl: 1, irr: 0.2, wave: 'square', lp: 0.8 },
+  T3: { cyl: 3, irr: 0.2, wave: 'sawtooth', lp: 1.5 }, I4: { cyl: 4, irr: 0.05, wave: 'sawtooth', lp: 1.9 }, X4: { cyl: 4, irr: 0.5, wave: 'sawtooth', lp: 1.6 },
+  C4: { cyl: 4, irr: 0.05, wave: 'sawtooth', lp: 1.9, whine: 1 }, I6: { cyl: 6, irr: 0.02, wave: 'triangle', lp: 1.4 },
+  T1: { cyl: 1, st2: 1, irr: 0.1, wave: 'square', lp: 1.8, noise: 0.5 }, T2: { cyl: 2, st2: 1, irr: 0.1, wave: 'square', lp: 1.8, noise: 0.45 }, T3t: { cyl: 3, st2: 1, irr: 0.1, wave: 'square', lp: 2, noise: 0.4 }, T4: { cyl: 4, st2: 1, irr: 0.05, wave: 'square', lp: 2.2, noise: 0.4 },
+  E: { elec: 1 } };
+const ETYPE = { // ralenti, régime max (tr/min), filtre, volume
+  cu: [900, 5200, 700, 1], to: [900, 6000, 1000, 0.9], ro: [1200, 9500, 1700, 1], sp: [1500, 13000, 2600, 1], co: [1800, 15000, 3400, 1.1], tr: [1100, 8500, 1400, 0.95],
+  cr: [1500, 11000, 2200, 1], sc: [1100, 8000, 1500, 1], sm: [1400, 10500, 2300, 1], vi: [850, 6000, 900, 0.85], dr: [1000, 9000, 1200, 1.15], sk: [1500, 8000, 1500, 0.6], mm: [1800, 9500, 2200, 0.6], el: [0, 12000, 3000, 0.6] };
+let ENGV = null;
+function engVoice(n, vol) {
+  const a = AC, e = ENG[n] || { f: 'P2', t: 'ro' }, F = EFAM[e.f] || EFAM.P2, T = ETYPE[e.t] || ETYPE.ro;
+  const out = a.createGain(); out.gain.value = 0; out.connect(MG);
+  const v = { e, F, T, out, vol: vol * T[3], nodes: [] };
+  if (F.elec) { const o = a.createOscillator(), o2 = a.createOscillator(), g2 = a.createGain(); o.type = 'sine'; o2.type = 'triangle'; g2.gain.value = 0.3; o.connect(out); o2.connect(g2).connect(out); o.start(); o2.start(); v.osc = o; v.osc2 = o2; v.nodes.push(o, o2); return v; }
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 5; lp.connect(out);
+  const am = a.createGain(); am.gain.value = 1; am.connect(lp);
+  const o = a.createOscillator(); o.type = F.wave; o.connect(am); o.start();
+  const sub = a.createOscillator(), sg = a.createGain(); sub.type = 'sine'; sg.gain.value = 0.6; sub.connect(sg).connect(lp); sub.start();
+  const lfo = a.createOscillator(), lg = a.createGain(); lfo.type = 'square'; lg.gain.value = F.irr * 0.8; lfo.connect(lg).connect(am.gain); lfo.start();
+  v.osc = o; v.sub = sub; v.lfo = lfo; v.lp = lp; v.nodes.push(o, sub, lfo);
+  if (NB) { const ns = a.createBufferSource(), bp = a.createBiquadFilter(), ng = a.createGain(); ns.buffer = NB; ns.loop = true; bp.type = 'bandpass'; bp.Q.value = 0.8; ng.gain.value = (F.noise || 0.12) * 0.5; ns.connect(bp).connect(ng).connect(out); ns.start(); v.nb = bp; v.nodes.push(ns); }
+  if (F.whine) { const w = a.createOscillator(), wg = a.createGain(); w.type = 'sine'; wg.gain.value = 0.08; w.connect(wg).connect(out); w.start(); v.whine = w; v.nodes.push(w); }
+  return v;
+}
+function engSet(v, x, gas) { // x : 0 (ralenti) à 1 (régime max)
+  const a = AC, t = a.currentTime, T = v.T, F = v.F, rpm = T[0] + (T[1] - T[0]) * x;
+  if (F.elec) { v.osc.frequency.setTargetAtTime(120 + rpm / 14, t, 0.05); v.osc2.frequency.setTargetAtTime(240 + rpm / 7, t, 0.05); v.out.gain.setTargetAtTime(v.vol * 0.12 * (0.25 + x), t, 0.08); return; }
+  const fire = rpm / 60 * F.cyl / (F.st2 ? 1 : 2);
+  v.osc.frequency.setTargetAtTime(fire, t, 0.03); v.sub.frequency.setTargetAtTime(fire / 2, t, 0.03); v.lfo.frequency.setTargetAtTime(rpm / 120, t, 0.03);
+  v.lp.frequency.setTargetAtTime(T[2] * F.lp * (0.6 + x * 1.2 + gas * 0.4), t, 0.05);
+  if (v.nb) v.nb.frequency.setTargetAtTime(400 + rpm / 4, t, 0.05);
+  if (v.whine) v.whine.frequency.setTargetAtTime(fire * 6, t, 0.05);
+  v.out.gain.setTargetAtTime(v.vol * 0.16 * (0.45 + 0.55 * gas) * (0.6 + 0.4 * x), t, 0.06);
+}
+engineStart = r => { engineStop(); if (!sndOn() || !ac()) return; try { if (!NB) { NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const dd = NB.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; } ENGV = { a: engVoice(r.a.n, 1), b: engVoice(r.b.n, 0.35), t0: AC.currentTime, ua: 0, ub: 0 }; engSet(ENGV.a, 0.05, 0.3); engSet(ENGV.b, 0.05, 0.3); } catch (e) { ENGV = null; } };
+engineTick = (ua, ub) => { if (!ENGV) return; try {
+  for (const [k, u] of [['a', ua], ['b', ub]]) { const v = ENGV[k], pu = ENGV['u' + k]; ENGV['u' + k] = u;
+    if (u <= 0) { engSet(v, 0.06 + Math.max(0, Math.sin(AC.currentTime * 3)) * 0.12, 0.35); continue; } // ralenti, petits coups de gaz
+    if (u >= 1) { engSet(v, 0.05, 0.15); continue; }
+    const g = u * 5.2, x = 0.3 + 0.68 * (g - Math.floor(g)); engSet(v, Math.min(1, x), 1); } } catch (e) {} };
+engineStop = () => { if (!ENGV) return; const V = ENGV; ENGV = null; try { const t = AC.currentTime; for (const v of [V.a, V.b]) { v.out.gain.setTargetAtTime(0, t, 0.15); setTimeout(() => { v.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); v.out.disconnect(); }, 900); } } catch (e) {} };
+/* qualité graphique */
+window.BDGFX = () => { const q = (st && st.gfx) || 'auto'; if (q !== 'auto') return q; const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4; return mem >= 4 && cores >= 6 ? 'haute' : 'eco'; };
 async function runMatch() {
   if (!MT || !MT.ready() || MT.res.length) return;
   coachOff(); mSel = null;
@@ -1269,6 +1622,7 @@ async function runMatch() {
     const li = $(`.row[data-r="${i}"]`); if (li) { li.classList.add(r.w === 0 ? 'won' : 'lost'); li.querySelector('.verdict').textContent = `${r.w === 0 ? 'Gagné' : 'Perdu'} de ${r.gap.toFixed(2).replace('.', ',')} s`; }
     if (r.w === 0) { track('manche'); if (r.gap >= 1) track('big'); }
   }
+  MT.wins = res.filter(r => r.w === 0).length; MT.winner = MT.wins >= 3 ? 0 : 1;
   matchFinish();
 }
 function duel(r, i, sc) {
@@ -1303,14 +1657,25 @@ function duelEnd(d, r, i, sc, cleanup) {
 }
 const miniPlace = (d, f) => { const path = d.querySelector('.tr-fg'); if (!path) return; const L = path.getTotalLength(); d.querySelectorAll('.dot').forEach((el, k) => { const p = path.getPointAtLength(L * f[k]); el.style.left = (p.x / 200 * 100) + '%'; el.style.top = (p.y / 80 * 100) + '%'; }); };
 async function duel3d(r, i, sc) {
-  const d = duelShell(r, i, sc, true); sfx('rev');
+  const d = duelShell(r, i, sc, true); sfx('rev'); engineStart(r);
   const view = d.querySelector('#d3v'); const R = new R3D.Race3D(view);
   view.insertBefore(R.r.domElement, view.firstChild);
   R.build(r.ev, `img/s/${pad(r.a.n)}.webp`, `img/s/${pad(r.b.n)}.webp`);
-  const times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = 4300 / spd();
-  const dur = times.map(t => base * Math.min(1.28, t / fast)); const tEls = d.querySelectorAll('.dt');
+  const pil = pilotOf(r), times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = pil ? 5600 : 4300 / spd();
+  const durOf = k => base * Math.max(0.75, Math.min(1.32, times[k] / fast));
+  const tEls = d.querySelectorAll('.dt');
   miniPlace(d, [0, 0]);
-  await R.run(dur[0], dur[1], (t, ua, ub) => { for (let k = 0; k < 2; k++) { const f = Math.max(0, Math.min(1, t / dur[k])); tEls[k].textContent = fmtT(times[k] * f); } miniPlace(d, [ua, ub]); });
+  let gate = null, nitroDone = false, oppN = false;
+  if (pil) gate = startLights(d, pil, r).then(res => { applyB(r, times, 0, res.me, 'start'); applyB(r, times, 1, res.op, 'start'); R.retime(0, durOf(0)); R.retime(1, durOf(1)); });
+  const photo = Math.abs(r.ta - r.tb) < 0.2;
+  await R.run(durOf(0), durOf(1), (t, ua, ub, P) => {
+    for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k] * P[k]); miniPlace(d, [ua, ub]); engineTick(ua, ub, R.spd || 0);
+    if (pil && !nitroDone && P[0] > 0.28) { nitroDone = true; nitroQTE(d, pil, r).then(b => { if (R.P[0] >= 0.97) b = 0; applyB(r, times, 0, b, 'nitro'); if (b > 0) { R.boost(0); sfx('rev'); } R.retime(0, durOf(0)); }); }
+    if (pil && !oppN && P[1] > pil.opN) { oppN = true; const b = pil.op ? pil.op.n : aiNitro(); applyB(r, times, 1, b, 'nitro'); if (b > 0) R.boost(1); R.retime(1, durOf(1)); }
+    if (R.slow && !d.querySelector('.photo')) { const p = document.createElement('div'); p.className = 'photo'; p.textContent = 'PHOTO FINISH'; view.appendChild(p); }
+  }, { gate, photo });
+  engineStop();
+  r.ta = times[0]; r.tb = times[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb);
   for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k]);
   await duelEnd(d, r, i, sc, () => R.destroy());
 }
@@ -1318,6 +1683,10 @@ async function duel2d(r, i, sc) {
   const old = $('#arena .duel'); if (old) old.remove();
   const d = duelShell(r, i, sc, false); sfx('rev');
   await pause(650);
+  const pil = pilotOf(r);
+  if (pil) { const tt = [r.ta, r.tb]; const st0 = await startLights(d, pil, r); applyB(r, tt, 0, st0.me, 'start'); applyB(r, tt, 1, st0.op, 'start');
+    const nb = await nitroQTE(d, pil, r); applyB(r, tt, 0, nb, 'nitro'); applyB(r, tt, 1, pil.op ? pil.op.n : aiNitro(), 'nitro');
+    r.ta = tt[0]; r.tb = tt[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb); }
   const times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = 2300 / spd();
   const dur = times.map(t => base * Math.min(1.3, t / fast)); const tEls = d.querySelectorAll('.dt'); const start = performance.now();
   await new Promise(res => { const step = now => { let fin = 0; const f = [0, 0];
@@ -1331,10 +1700,19 @@ function rewardPool(lvl) {
 }
 function matchFinish() {
   if (MCTX && MCTX.kind === 'ami') return amiFinish();
+  const P0 = st.points, X0 = st.xp || 0;
   const w = MT.winner, wins = MT.wins; const ar = $('#arena'); if (!ar) return;
   const rew = []; let starsTxt = ''; const stars = w === 0 ? wins - 2 : 0; let picks = stars;
   if (MCTX.kind !== 'tuto') track('fight');
   if (MCTX.kind === 'tuto') { const first = !st.tuto; st.tuto = 1; if (first) st.bonus++; rew.push(first ? 'Tutoriel terminé · +1 booster offert' : 'Tutoriel terminé'); picks = Math.max(1, picks); }
+  else if (MCTX.kind === 'boss') {
+    const B = bossToday(), sc = Math.round(MT.res.reduce((a, r) => a + (r.tb - r.ta), 0) * 100) / 100;
+    st.boss = st.boss && st.boss.d === B.d ? st.boss : { d: B.d, tries: 0, best: null, won: 0 };
+    st.boss.tries++; const rec = st.boss.best === null || sc > st.boss.best; if (rec) st.boss.best = sc;
+    if (w === 0) { st.stats.w++; track('win'); st.points += 40; rew.push('+40 points'); if (!st.boss.won) { st.boss.won = 1; st.bonus++; rew.push('1re victoire contre le boss du jour : +1 booster'); } } else { st.stats.l++; st.points += 10; rew.push('+10 points'); }
+    addXp(w === 0 ? 60 : 20); rew.push(`+${w === 0 ? 60 : 20} XP`);
+    rew.push(`Score : ${sc >= 0 ? '+' : ''}${sc.toFixed(2).replace('.', ',')} s${rec ? ' · nouveau record !' : ''}`); statPush(true);
+  }
   else if (MCTX.kind === 'route') {
     st.route = st.route || {}; const key = MCTX.king === 'q' ? 'queen' : MCTX.king ? 'king' : rKey(MCTX.r, MCTX.s); const sg = MCTX.king === 'q' ? queenStage() : MCTX.king ? kingStage() : routeStages(MCTX.r)[MCTX.s];
     const old = st.route[key] || 0;
@@ -1361,16 +1739,17 @@ function matchFinish() {
       if (st.streak >= 3) { const b = Math.min(50, 10 * (st.streak - 2)); st.points += b; rew.push(`Série de ${st.streak} victoires : +${b} points`); }
     } else st.streak = 0;
   }
+  if (MCTX.pilot && MCTX.kind !== 'tuto') { const dp = Math.round((st.points - P0) * 0.25), dx = Math.round((st.xp - X0) * 0.25); if (dp > 0) st.points += dp; if (dx > 0) addXp(dx); if (dp || dx) rew.push(`🏁 Bonus Pilote : +${dp} points · +${dx} XP`); }
   if (w === 0) starsTxt = `<div class="bigstars">${[0, 1, 2].map(i => `<span class="${i < stars ? 'on' : ''}" style="--d:${i * 250}ms">★</span>`).join('')}</div>`;
   save(); hdr(); sfx(w === 0 ? 'win' : 'lose');
   const e = document.createElement('div'); e.className = 'end' + (w === 1 ? ' lose' : '');
   const lvlP = MCTX.kind === 'route' ? (MCTX.lvl || 'run') : MCTX.kind === 'tuto' ? 'balade' : (MCTX.lvl || 'run');
   const cards = picks ? rewardPool(lvlP) : [];
-  e.innerHTML = `<div class="endin"><h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2>${starsTxt}<p class="note">${wins} épreuve${wins > 1 ? 's' : ''} gagnée${wins > 1 ? 's' : ''} sur 5</p>
+  e.innerHTML = `<div class="endin">${podiumHTML(w)}<h2>${w === 0 ? 'Victoire !' : 'Défaite'}</h2>${starsTxt}<p class="note">${wins} épreuve${wins > 1 ? 's' : ''} gagnée${wins > 1 ? 's' : ''} sur 5</p>
     <div class="rews">${rew.map(r => `<span>${esc(r)}</span>`).join('')}</div>
     ${picks ? `<p class="pickt" id="pickt">Retourne ${picks} carte${picks > 1 ? 's' : ''} : elle${picks > 1 ? 's' : ''} rejoin${picks > 1 ? 'nent' : 't'} ta collection</p>
     <div class="pickg">${cards.map((n, i) => `<button class="pk" data-i="${i}"><div class="flip"><img src="${back(n)}" alt="Carte cachée"><img class="fc" src="${img(n)}" alt="${esc(byId[n].name)}"></div></button>`).join('')}</div>` : '<p class="note">Gagne au moins 3 épreuves pour retourner des cartes.</p>'}
-    <div class="acts" style="justify-content:center" id="eActs" ${picks ? 'hidden' : ''}>${MCTX.kind === 'tuto' ? '<button class="btn" id="eT">Continuer la visite</button>' : `<button class="btn red" id="eR">${MCTX.kind === 'route' ? (w === 0 ? 'Route des Clans' : 'Réessayer') : 'Revanche'}</button><button class="btn ghost" id="eQ">Retour</button>`}</div></div>`;
+    <div class="acts" style="justify-content:center" id="eActs" ${picks ? 'hidden' : ''}>${MCTX.kind === 'tuto' ? '<button class="btn" id="eT">Continuer la visite</button>' : `<button class="btn red" id="eR">${MCTX.kind === 'route' ? (w === 0 ? 'Route des Clans' : 'Réessayer') : MCTX.kind === 'boss' ? 'Réessayer' : 'Revanche'}</button><button class="btn ghost" id="eQ">Retour</button>`}</div></div>`;
   ar.appendChild(e);
   let left = picks;
   e.querySelectorAll('.pk').forEach(b => b.onclick = () => {
@@ -1384,7 +1763,7 @@ function matchFinish() {
   const out = v => { ar.remove(); MT = null; route(v); };
   const eT = $('#eT', e); if (eT) eT.onclick = () => { out('garage'); navTour(); };
   const eQ = $('#eQ', e); if (eQ) eQ.onclick = () => out(ctx.kind === 'route' ? 'route' : 'combat');
-  const eR = $('#eR', e); if (eR) eR.onclick = () => { if (ctx.kind === 'route' && w === 0) return out('route'); ar.remove(); MT = null; startMatch(team, ctx.kind === 'route' ? opp : null, ctx); };
+  const eR = $('#eR', e); if (eR) eR.onclick = () => { if (ctx.kind === 'route' && w === 0) return out('route'); if (ctx.kind === 'boss') { ar.remove(); MT = null; route('combat'); return bossGo(); } ar.remove(); MT = null; startMatch(team, ctx.kind === 'route' ? opp : null, ctx); };
   if (TU) coach({ el: '.pickg', title: 'Tes récompenses', text: 'Comme dans les jeux de cartes de course : selon tes victoires, tu retournes 1 à 3 cartes face cachée. Elles rejoignent ta collection, et leurs doublons servent à faire monter tes cartes de niveau.', pos: 'top' });
 }
 
