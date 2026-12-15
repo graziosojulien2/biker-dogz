@@ -337,6 +337,7 @@ function titles() {
   T.push(['Collectionneur', have >= 100], ['Grand collectionneur', have >= 200], ['Champion', st.stats.w >= 50], ['Légende du bitume', st.stats.w >= 200], ['Pilote d\'élite', lvlOf(st.xp) >= 20], ['As du défi', dw >= 10],
     ['Maître de la Route', CLS.every(cl => R[rKey(cl, 5)])], ['Tombeur du King', !!R.king], ['Tombeur de la Queen', !!R.queen], ['Pilote de saison', (st.frames || []).some(f => !/^Clan /.test(f))], ['Champion de tournoi', Object.keys(st.tourW || {}).length > 0], ['Le King en personne', !!owned(0)], ['Sa Majesté', !!owned(QUEEN)]);
   if (window.PLUS) T.push(...PLUS.titles());
+  T.push(...dragTitles());
   CLS.forEach(cl => T.push([`Roi des ${CLANS[cl].nm}`, CARDS.filter(c => c.cl === cl).every(c => owned(c.n))]));
   return T;
 }
@@ -433,7 +434,7 @@ function myStats() {
   const dbl = CARDS.filter(c => c.n >= 1 && c.n <= 200 && owned(c.n) >= 2).map(c => c.n).slice(0, 200);
   const dw = Object.values(st.amis || {}).reduce((a, f) => a + (f.w || 0), 0);
   const P = st.prof || {};
-  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, bj: (() => { const DB = st.dragBest || {}, o = st.boss && st.boss.best !== null ? { d: st.boss.d, s: st.boss.best } : (DB.d400 || DB.d1000 ? { d: '', s: null } : null); if (o && DB.d400) o.d4 = DB.d400; if (o && DB.d1000) o.d10 = DB.d1000; return o; })(), vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
+  return { niv: lvlOf(st.xp), w: st.stats.w || 0, col, dw, dbl, sp: (ensureSea(), st.sea.sp), sid: st.sea.id, bj: (() => { const DB = st.dragBest || {}, o = st.boss && st.boss.best !== null ? { d: st.boss.d, s: st.boss.best } : (DB.d400 || DB.d1000 ? { d: '', s: null } : null); const dd = st.dday && st.dday.d === today() && st.dday.t ? st.dday : null; let oo = o || (dd ? { d: '', s: null } : null); if (oo && DB.d400) oo.d4 = DB.d400; if (oo && DB.d1000) oo.d10 = DB.d1000; if (oo && dd) { oo.dd = dd.t; oo.ddd = dd.d; } return oo; })(), vit: (P.vit || []).filter(n => owned(n)).slice(0, 3).map(String), ti: myTitle(), ba: P.ba || 0, own: ownBits() };
 }
 function statPush(now) {
   if (!MPON() || !MP.me || !st) return; clearTimeout(statT);
@@ -445,9 +446,9 @@ async function lbModal() {
   document.body.appendChild(m); m.onclick = e => { if (e.target === m || e.target.id === 'cls') m.remove(); };
   let rows = []; try { rows = await window.BDMP.profiles(Object.keys(st.amis || {})); } catch (e) {}
   rows = rows.filter(r => r.uid !== fbUser.uid).concat([{ uid: fbUser.uid, nom: (MP.me && MP.me.nom) || 'Moi', ...myStats(), me: 1 }]);
-  const sid = seaInfo().id, bd = bossToday().d; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; r.bjs = r.bj && r.bj.d === bd ? r.bj.s : null; r.d4 = (r.bj && r.bj.d4) || null; r.d10 = (r.bj && r.bj.d10) || null; });
-  const T = [['w', 'Victoires'], ['bjs', 'Boss du jour'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés'], ['d4', 'Drag 400 m'], ['d10', 'Drag 1000 m']]; let k = 'w';
-  const draw = () => { const asc = k === 'd4' || k === 'd10'; const R = rows.slice().sort((a, b) => asc ? ((a[k] || 1e12) - (b[k] || 1e12) || (a.me ? -1 : 1)) : (b[k] ?? -1e9) - (a[k] ?? -1e9) || (a.me ? -1 : 1));
+  const sid = seaInfo().id, bd = bossToday().d; rows.forEach(r => { if (r.sid !== sid) r.sp = 0; r.bjs = r.bj && r.bj.d === bd ? r.bj.s : null; r.d4 = (r.bj && r.bj.d4) || null; r.d10 = (r.bj && r.bj.d10) || null; r.dd = r.bj && r.bj.ddd === today() ? r.bj.dd : null; });
+  const T = [['w', 'Victoires'], ['bjs', 'Boss du jour'], ['sp', 'Saison'], ['col', 'Collection'], ['niv', 'Niveau'], ['dw', 'Défis gagnés'], ['d4', 'Drag 400 m'], ['d10', 'Drag 1000 m'], ['dd', 'Drag du jour']]; let k = window.LBK || 'w'; window.LBK = null;
+  const draw = () => { const asc = k === 'd4' || k === 'd10' || k === 'dd'; const R = rows.slice().sort((a, b) => asc ? ((a[k] || 1e12) - (b[k] || 1e12) || (a.me ? -1 : 1)) : (b[k] ?? -1e9) - (a[k] ?? -1e9) || (a.me ? -1 : 1));
     $('#lbB', m).innerHTML = `<div class="seg lbseg">${T.map(([id, l]) => `<button data-t="${id}" aria-pressed="${k === id}">${l}</button>`).join('')}</div>
       <ol class="lbl">${R.map((r, i) => `<li class="${r.me ? 'me' : ''}" data-pu="${r.uid}"><span class="lbr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><b>${esc(r.nom || 'Pilote')}${r.me ? ' <small>(toi)</small>' : ''}</b><em>${asc ? (r[k] ? fmtT(r[k] / 1000) : '—') : k === 'bjs' ? (r.bjs === null || r.bjs === undefined ? '—' : `${r.bjs >= 0 ? '+' : ''}${r.bjs.toFixed(2).replace('.', ',')} s`) : (r[k] || 0)}${k === 'col' ? `<small>/${TOTAL}</small>` : ''}</em></li>`).join('')}</ol>
       ${rows.length < 2 ? '<p class="note">Ajoute des amis avec leur code (Course → Amis) pour les voir ici.</p>' : ''}`;
@@ -789,6 +790,148 @@ function g3dMake(el, riders, posters, lv, hr) {
   try { G3 = new G3D.Garage3D(el, { riders, posters: posters.map(n => img(n, 1)), level: lv, hour: hr, deco: (window.PLUS && PLUS.deco()) || {}, sprite: n => sideImg(n), onPick: n => { sfx('tap'); cardModal(n); } }); }
   catch (x) { G3 = null; el.remove(); }
 }
+/* =========================================================
+   GARAGE ILLUSTRÉ (décor jour / crépuscule / nuit)
+   ========================================================= */
+const GX = { tm: 0, sel: null };
+const gxHour = () => { if (window.GX_T) return window.GX_T; const h = new Date().getHours(); return h >= 7 && h < 17 ? 'jour' : (h >= 17 && h < 21) || h === 6 ? 'crepuscule' : 'nuit'; };
+const GXPL = [[0.188, 0.282], [0.499, 0.268], [0.807, 0.282]]; // centre x, largeur des plateaux
+const GXFR = [[0.304, 0.412], [0.443, 0.554], [0.585, 0.697]]; // cadres du mur (x début, x fin)
+const gxRiderOk = n => n !== COLLECTOR && !isHom(n) && (n <= 200 || n === QUEEN) && owned(n);
+function gxTeam() {
+  let t = ((st.teams && st.teams.race) || []).filter(gxRiderOk);
+  if (t.length < 5) { const more = ownedSet().map(nk).filter(n => gxRiderOk(n) && !t.includes(n)).sort((a, b) => rk(b) - rk(a)); t = t.concat(more).slice(0, 5); }
+  const o = (st.garOrder || []).filter(n => t.includes(n));
+  return o.concat(t.filter(n => !o.includes(n))).slice(0, 5);
+}
+function gxNext(lv) { return lv < 5 ? 'Niv. 5 : lampe d\'atelier' : lv < 10 ? 'Niv. 10 : néon' : lv < 15 ? 'Niv. 15 : trophées' : lv < 20 ? 'Niv. 20 : moto de collection' : lv < 30 ? 'Niv. 30 : tapis rouge' : 'Garage complet'; }
+const gxCup = s => `<svg viewBox="0 0 40 50" style="height:${s}%"><defs><linearGradient id="gxg" x1="0" x2="1"><stop offset="0" stop-color="#8a5a10"/><stop offset=".45" stop-color="#ffe9a0"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs><path d="M8 4h24v10c0 9-5 15-12 15S8 23 8 14z" fill="url(#gxg)"/><path d="M8 8H3c0 6 3 9 6 9M32 8h5c0 6-3 9-6 9" fill="none" stroke="url(#gxg)" stroke-width="2.4"/><rect x="17" y="29" width="6" height="8" fill="url(#gxg)"/><rect x="10" y="37" width="20" height="5" rx="1" fill="url(#gxg)"/><rect x="7" y="42" width="26" height="6" rx="1.5" fill="#2a1d0c"/></svg>`;
+function gxHTML(lv) {
+  const T = gxHour(), D = (window.PLUS && PLUS.deco()) || {}, team = gxTeam(), on3 = team.slice(0, 3), subs = team.slice(3, 5);
+  const posters = ((window.PLUS && PLUS.posters()) || ownedSet().map(nk).filter(n => n <= 200 || n === QUEEN).sort((a, b) => rk(b) - rk(a))).filter(n => !isHom(n)).slice(0, 3);
+  const nc = D.neon || (lv >= 10 ? '#ff2e88' : null);
+  const seen = st.honSeen || [];
+  const hon = HIDS.map((h, i) => { const o = owned(h), c = cardOf(h) || {}, nums = o ? homNums(h).slice().sort((a, b) => a - b) : [];
+    return `<button class="gxhf ${o ? 'on' : ''} ${o && !seen.includes(h) ? 'new' : ''}" data-hon="${h}" aria-label="${o ? esc(c.name) : 'Carte Hommage à découvrir'}" style="--i:${i}">${o ? `<img src="${img(h, 1)}" alt="">` : '<span>?</span>'}<small>${o ? esc(c.name || '') + (nums.length ? ` · ${nums[0]}/10` : '') : '???'}</small></button>`; }).join('');
+  const names = ['jour', 'crepuscule', 'nuit'], lab = { jour: ['☀️', 'Jour'], crepuscule: ['🌇', 'Crépuscule'], nuit: ['🌙', 'Nuit'] }[T];
+  return `<div class="gx t-${T} ${D.amb ? 'amb-' + D.amb : ''}" id="gx">
+    <div class="gxs" id="gxs"><div class="gxw" id="gxw" style="background-image:url(img/garage/${T}.webp)">
+      ${T === 'jour' ? `<div class="gxdust">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${3 + (i * 23) % 26}%;--y:${30 + (i * 37) % 38}%;--d:${(i * 0.7) % 6}s;--s:${0.6 + (i % 3) * 0.35}"></i>`).join('')}</div>` : ''}
+      ${T !== 'jour' ? `<div class="gxlmp">${[0.25, 0.5, 0.755].map((x, i) => `<i style="left:${x * 100}%;--d:${i * 1.3}s"></i>`).join('')}</div>` : ''}
+      ${lv >= 5 ? '<i class="gxdesk"></i>' : ''}
+      ${nc ? `<div class="gxneon" style="--nc:${nc}">BIKER DOGZ</div>` : ''}
+      ${D.ens ? `<img class="gxens" src="img/m${D.ens}.webp" alt="Emblème de clan">` : ''}
+      ${GXFR.map(([a, b], i) => `<button class="gxpo" data-po="${posters[i] ?? ''}" style="left:${a * 100}%;width:${(b - a) * 100}%">${posters[i] !== undefined ? `<img src="${img(posters[i], 1)}" alt="${esc(cardOf(posters[i]).name)}">` : ''}</button>`).join('')}
+      <div class="gxhon" aria-label="Mur d'honneur"><b>MUR D'HONNEUR</b><div class="gxhg">${hon}</div></div>
+      ${lv >= 15 ? `<div class="gxtro" title="${trophGot()} trophée(s)">${gxCup(70)}${gxCup(100)}${gxCup(80)}${trophGot() ? `<em>${trophGot()}</em>` : ''}</div>` : ''}
+      ${(st.dragBest || {}).d400 || (st.dragBest || {}).d1000 ? `<div class="gxdrag"><b>🏁 RECORDS DRAG</b>${st.dragBest.d400 ? `<span>400 m · ${fmtT(st.dragBest.d400 / 1000)}</span>` : ''}${st.dragBest.d1000 ? `<span>1000 m · ${fmtT(st.dragBest.d1000 / 1000)}</span>` : ''}</div>` : ''}
+      ${lv >= 20 ? `<svg class="gxtarp" viewBox="0 0 200 130" aria-label="Moto de collection sous sa bâche"><defs><linearGradient id="gtp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6570"/><stop offset=".6" stop-color="#2f343b"/><stop offset="1" stop-color="#15181c"/></linearGradient></defs><ellipse cx="100" cy="122" rx="96" ry="7" fill="#000" opacity=".55"/><circle cx="40" cy="104" r="20" fill="#111"/><circle cx="40" cy="104" r="12" fill="#2b2b2b" stroke="#9a7a3a" stroke-width="2"/><path d="M14 112C12 70 40 40 82 30c20-5 44-6 62 4 22 12 40 34 46 62 2 10-2 18-10 18H70c-10 0-22-2-30-6-8-4-18 0-26 4z" fill="url(#gtp)"/><path d="M60 40c10 20 12 50 8 72M110 30c6 22 6 56 0 84M150 44c4 20 6 44 2 68" stroke="#000" stroke-opacity=".35" stroke-width="3" fill="none"/><path d="M30 70c30-10 80-14 140-2" stroke="#fff" stroke-opacity=".12" stroke-width="4" fill="none"/></svg>` : ''}
+      ${lv >= 30 ? '<i class="gxcarpet"></i>' : ''}
+      <div class="gxfg" id="gxfg">${GXPL.map(([x, w], i) => { const n = on3[i];
+        return `<div class="gxpl" style="left:${x * 100}%;width:${w * 100}%" data-pl="${i}"><i class="gxspin"></i>${n !== undefined ? `<button class="gxr" data-r="${n}" aria-label="${esc(cardOf(n).name)}"><img src="${views4(n) ? views4(n).r : sideImg(n)}" alt=""></button><span class="gxtag"><b>${esc(cardOf(n).name)}</b><small style="color:${RCOL[cardOf(n).rar]}">${esc(cardOf(n).rar)}</small></span>` : '<span class="gxtag empty"><b>Place libre</b></span>'}</div>`; }).join('')}</div>
+    </div></div>
+    <div class="gxcap"><b>${lab[0]} Ton garage · ${lab[1]}</b><span>${esc(gxNext(lv))}</span></div>
+    <span class="gxhint" id="gxhint">⟷ glisse</span>
+    ${subs.length ? `<div class="gxsub"><small>Remplaçants</small>${subs.map(n => `<button data-sub="${n}" aria-label="Remplaçant ${esc(cardOf(n).name)}"><img src="${img(n)}" alt=""></button>`).join('')}</div>` : ''}
+  </div>`;
+}
+function gxInit() {
+  const gx = $('#gx'); if (!gx) return; clearInterval(GX.tm); GX.sel = null;
+  const sc = $('#gxs', gx), w = $('#gxw', gx), fg = $('#gxfg', gx);
+  const center = () => { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; };
+  requestAnimationFrame(center); setTimeout(center, 300);
+  let hid = false; sc.addEventListener('scroll', () => { const mid = (sc.scrollWidth - sc.clientWidth) / 2, d = sc.scrollLeft - mid; fg.style.transform = `translateX(${-d * 0.05}px)`; if (!hid && Math.abs(d) > 20) { hid = true; const h = $('#gxhint', gx); if (h) h.classList.add('off'); } }, { passive: true });
+  if (sc.scrollWidth <= sc.clientWidth + 4) { const h = $('#gxhint', gx); if (h) h.remove(); }
+  // plateaux tournants
+  const riders = [...gx.querySelectorAll('.gxr')]; let step = 0;
+  const turn = () => { step++; riders.forEach((b, i) => { if ((step + i) % 2) return; const n = nk(b.dataset.r), V = views4(n), im = b.querySelector('img'); b.classList.add('flip');
+      setTimeout(() => { b.dataset.k = ((+b.dataset.k || 0) + 1) % 4; if (V) { im.src = V[['r', 'f', 'l', 'b'][b.dataset.k]]; im.style.transform = ''; } else im.style.transform = b.dataset.k % 2 ? 'scaleX(-1)' : ''; b.classList.remove('flip'); }, 180); }); };
+  GX.tm = setInterval(() => { if (!document.body.contains(gx)) return clearInterval(GX.tm); if (document.hidden) return; turn(); }, 1300);
+  // pilotes, posters, hommages
+  gx.querySelectorAll('.gxr').forEach(b => b.onclick = e => { e.stopPropagation(); const n = nk(b.dataset.r);
+    if (GX.sel !== null) { gxSwap(GX.sel, n); return; } sfx('tap'); cardModal(n); });
+  gx.querySelectorAll('[data-pl]').forEach(p => p.addEventListener('click', () => { if (GX.sel === null) return; const r = p.querySelector('.gxr'); if (!r) { gxSwap(GX.sel, null, +p.dataset.pl); } }));
+  gx.querySelectorAll('[data-po]').forEach(b => b.onclick = () => { const v = b.dataset.po; if (v === '') { if (window.PLUS && PLUS.posterPick) PLUS.posterPick(); return; } sfx('tap'); cardModal(nk(v)); });
+  gx.querySelectorAll('[data-hon]').forEach(b => b.onclick = () => { const h = b.dataset.hon; if (owned(h)) { sfx('tap'); cardModal(h); } else toast('Carte Hommage à découvrir : 1 chance sur 5 000 par booster'); });
+  gx.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { sfx('tap'); gxSwapModal(nk(b.dataset.sub)); });
+  // nouvelles cartes Hommage : animation d'arrivée, une seule fois
+  const nw = [...gx.querySelectorAll('.gxhf.new')];
+  if (nw.length) { st.honSeen = (st.honSeen || []).concat(nw.map(b => b.dataset.hon)); save();
+    setTimeout(() => { const hb = gx.querySelector('.gxhon'); if (hb) sc.scrollTo({ left: Math.max(0, hb.offsetLeft - 20), behavior: 'smooth' }); }, 600);
+    setTimeout(() => { toast('🏅 Nouvelle carte au mur d\'honneur !'); sfx('rare'); }, 900); }
+}
+function gxSwapModal(sub) {
+  const t = gxTeam(), on3 = t.slice(0, 3), c = cardOf(sub);
+  const card = (n, big) => { const k = cardOf(n); return `<div class="gsc ${big ? 'big' : ''}"><img src="${img(n, 1)}" alt="${esc(k.name)}"><b>${esc(k.name)}</b><small style="color:${RCOL[k.rar]}">${esc(k.rar)}</small></div>`; };
+  const m = document.createElement('div'); m.className = 'modal gswap'; m.setAttribute('role', 'dialog');
+  m.innerHTML = `<div class="box"><h2>⇄ Échanger un pilote</h2><p class="note">Ce remplaçant monte sur un plateau. Choisis le pilote qu'il remplace.</p>
+    <div class="gsin">${card(sub, 1)}<span class="gsar">⇅</span></div>
+    <div class="gsout">${on3.map((n, i) => `<button data-sw="${n}" aria-label="Remplacer ${esc(cardOf(n).name)}">${card(n)}<em>Plateau ${i + 1}</em></button>`).join('')}${on3.length < 3 ? `<button data-sw="" class="free"><div class="gsc"><span>+</span><b>Place libre</b></div></button>` : ''}</div>
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="gsX">Annuler</button></div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.remove();
+  m.addEventListener('click', e => { if (e.target === m) close(); }); $('#gsX', m).onclick = close;
+  m.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const v = b.dataset.sw; close(); gxSwap(sub, v === '' ? null : nk(v), on3.length); toast(`${c.name} monte sur le plateau`); });
+}
+/* camion plateau : apporte le remplaçant, repart avec le pilote qui quitte le plateau */
+const GXTRUCK = `<svg viewBox="0 0 400 160" class="gxtk-svg" aria-hidden="true"><defs>
+  <linearGradient id="tkc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0283a"/><stop offset="1" stop-color="#7a0a16"/></linearGradient>
+  <linearGradient id="tkb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b9097"/><stop offset=".25" stop-color="#4a4f56"/><stop offset="1" stop-color="#24272b"/></linearGradient>
+  <pattern id="tkp" width="10" height="6" patternUnits="userSpaceOnUse"><path d="M1 3l3-2M6 5l3-2" stroke="#9aa0a8" stroke-width="1.2"/></pattern>
+  <linearGradient id="tkg" x1="0" x2="1"><stop offset="0" stop-color="#a86a0c"/><stop offset=".5" stop-color="#ffe9a0"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs>
+  <ellipse cx="200" cy="152" rx="196" ry="8" fill="#000" opacity=".55"/>
+  <rect x="112" y="92" width="282" height="14" rx="2" fill="url(#tkb)"/><rect x="112" y="92" width="282" height="5" fill="url(#tkp)"/>
+  <rect x="112" y="106" width="282" height="18" fill="#1b1d21"/><rect x="118" y="110" width="270" height="4" fill="url(#tkg)"/>
+  <text x="178" y="121.5" fill="#f6dc8c" font-family="Georgia,serif" font-size="8" font-weight="700" text-anchor="middle" letter-spacing="1.5">BIKER DOGZ TRANSPORT</text>
+  <path d="M14 124V82q0-14 12-22l26-22q8-6 20-6h30q10 0 10 10v82z" fill="url(#tkc)"/>
+  <path d="M36 74l22-20q6-5 14-5h22q4 0 4 4v21z" fill="#a9d6ff" opacity=".8"/><path d="M40 74l20-18h10l-18 18z" fill="#fff" opacity=".45"/>
+  <rect x="14" y="98" width="98" height="5" fill="url(#tkg)"/><rect x="6" y="104" width="20" height="10" rx="3" fill="#ffd86a"/><rect x="2" y="114" width="30" height="10" rx="3" fill="#2a2a2a"/>
+  <rect x="104" y="40" width="6" height="84" fill="#2a1d0c"/>
+  ${[66, 262, 338].map(x => `<circle cx="${x}" cy="132" r="20" fill="#0d0d0d"/><circle cx="${x}" cy="132" r="11" fill="#3a3a3a" stroke="url(#tkg)" stroke-width="3"/><circle cx="${x}" cy="132" r="3" fill="#ffd86a"/>`).join('')}
+  <path class="gxtk-ramp" d="M390 96l0 0" stroke="#6a7078" stroke-width="6"/></svg>`;
+async function gxTruck(sub, out, slot, done) {
+  const gx = $('#gx'), w = gx && $('#gxw', gx), sc = gx && $('#gxs', gx);
+  if (!w || RM) { done(); return; }
+  const P = GXPL[slot][0] * 100, TW = 56, TL = P - 0.62 * TW, TH = TW * 160 / 400 * 1.5, BED = 99 - TH + TH * 92 / 160, SPOT = [0.40, 0.84];
+  const face = n => { const V = views4(n); return V ? { src: V.l, flip: false } : { src: sideImg(n), flip: true }; };
+  sc.scrollTo({ left: Math.max(0, w.offsetWidth * GXPL[slot][0] - sc.clientWidth / 2), behavior: 'smooth' });
+  gx.classList.add('truckon'); clearInterval(GX.tm);
+  const rideImg = (n, x, cls) => { const f = face(n); return `<img class="gxtk-r ${cls}" src="${f.src}" alt="" style="left:${x}%;${f.flip ? 'transform:translateX(-50%) scaleX(-1)' : ''}">`; };
+  const tk = document.createElement('div'); tk.className = 'gxtk'; tk.style.cssText = `left:${TL}cqw;width:${TW}cqw;top:${99 - TH}cqh;height:${TH}cqh`;
+  tk.innerHTML = rideImg(sub, SPOT[1] * 100, 'in') + GXTRUCK; w.appendChild(tk);
+  const skip = document.createElement('button'); skip.className = 'gxtk-skip'; skip.textContent = 'Passer ⏩'; gx.appendChild(skip);
+  const plateR = w.querySelector(`[data-pl="${slot}"] .gxr`);
+  const fly = (n, from, to, ms) => { const f = face(n), im = document.createElement('img'); im.className = 'gxtk-fly'; im.src = f.src; if (f.flip) im.style.transform = 'translateX(-50%) scaleX(-1)'; w.appendChild(im);
+    const kf = (p, lift) => ({ left: `${p[0]}cqw`, top: `${p[1] - p[2] - (lift || 0)}cqh`, height: `${p[2]}cqh` });
+    const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
+    return im.animate([kf(from), kf(mid, 7), kf(to)], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => im); };
+  const asp = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth / i.naturalHeight || 1); i.onerror = () => ok(1); i.src = src; });
+  const plateH = a => Math.min(37, GXPL[slot][1] * 100 * 0.96 * 1.5 / a);
+  const [aIn, aOut] = await Promise.all([asp(face(sub).src), out !== null && out !== undefined ? asp(face(out).src) : 1]);
+  const plateP = a => [P, 77.5, plateH(a)], spotP = k => [TL + SPOT[k] * TW, BED, 23];
+  let ended = false; const anims = [];
+  const finish = () => { if (ended) return; ended = true; anims.forEach(a => { try { a.cancel(); } catch (e) {} }); gx.classList.remove('truckon'); done(); };
+  skip.onclick = e => { e.stopPropagation(); finish(); };
+  (async () => {
+    sfx('swish');
+    const a1 = tk.animate([{ transform: 'translateX(115cqw)' }, { transform: 'translateX(-1.5cqw)', offset: 0.85 }, { transform: 'translateX(0)' }], { duration: 1700, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }); anims.push(a1); await a1.finished.catch(() => {}); if (ended) return;
+    tk.classList.add('tkstop'); await sleep(250); if (ended) return;
+    if (out !== null && out !== undefined && plateR) { plateR.style.visibility = 'hidden'; sfx('rev'); const im = await fly(out, plateP(aOut), spotP(0), 1000); if (ended) return; im.remove(); tk.insertAdjacentHTML('afterbegin', rideImg(out, SPOT[0] * 100, 'out')); }
+    const inR = tk.querySelector('.gxtk-r.in'); if (inR) inR.remove(); sfx('rev');
+    const im2 = await fly(sub, spotP(1), plateP(aIn), 1000); if (ended) return; im2.classList.add('land');
+    await sleep(250); if (ended) return; tk.classList.remove('tkstop'); sfx('swish');
+    const a2 = tk.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-140cqw)' }], { duration: 1500, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }); anims.push(a2); await a2.finished.catch(() => {});
+    finish();
+  })();
+}
+function gxSwap(sub, onPlate, slot) {
+  const t = gxTeam(), a = t.indexOf(sub); let b = onPlate === null ? slot : t.indexOf(onPlate);
+  if (a < 0 || b < 0) return; if (b >= t.length) b = t.length - 1;
+  const plateSlot = Math.min(2, b), out = t[b] !== sub && b < 3 ? (onPlate === null ? null : onPlate) : null;
+  [t[a], t[b]] = [t[b], t[a]]; st.garOrder = t; save(); GX.sel = null;
+  const redraw = () => { const lv = lvlOf(st.xp), gx = $('#gx'); if (!gx) return; const sl = $('#gxs', gx).scrollLeft, tmp = document.createElement('div'); tmp.innerHTML = gxHTML(lv); gx.replaceWith(tmp.firstElementChild); $('#gxs').scrollLeft = sl; gxInit(); setTimeout(() => { const s = $('#gxs'); if (s) s.scrollLeft = sl; }, 320); };
+  gxTruck(sub, out, plateSlot, redraw);
+}
 function viewGarage() {
   const have = CARDS.filter(c => owned(c.n)).length + HIDS.filter(h => owned(h)).length;
   const pct = Math.round(have / TOTAL * 100);
@@ -813,7 +956,7 @@ function viewGarage() {
       <div class="pinfo" id="myProf" role="button" tabindex="0"><small>${esc(myTitle())} ✎</small><b>${esc(nm)}</b><div class="xpb"><i style="width:${xpPct}%"></i></div><span>${xp} XP · encore ${nxt - xp} XP pour le niveau ${lv + 1} (+1 booster)</span></div>
       <div class="plv"><small>Niv.</small><b>${lv}</b></div>
     </div>
-    ${g3ok ? `<div class="g3d" id="g3d"><div class="g3cap"><b>${g3m[0]} Ton garage · ${g3m[1]}</b><span>${esc(g3nx)} · touche un pilote</span></div></div>` : ''}
+    ${gxHTML(lv)}
     ${newsHTML(p)}
     ${seaHTML()}
     <div class="ggrid"><div>
@@ -853,8 +996,9 @@ function viewGarage() {
     </div>
     </div>
   </section>`;
-  if (g3ok) g3dMake($('#g3d'), g3r, (window.PLUS && PLUS.posters()) || ids.filter(n => n <= 200 || isHom(n)).slice(0, 3), lv, g3h);
+  gxInit();
   if (window.PLUS) PLUS.garageHook();
+  if (window.PLUS && PLUS.refund) { const rv = PLUS.refund(); if (rv) { hdr(); setTimeout(() => toast(`Le garage a changé : sols et murs remboursés (+${rv} points)`), 900); } }
   $('#goPk').onclick = () => route('boosters'); $('#tPk').onclick = () => route('boosters'); $('#goFight').onclick = () => route('combat'); $('#tRace').onclick = () => route('combat');
   $('#tLog').onclick = () => loginModal(true); $('#tTro').onclick = trophModal;
   const tse = $('#tSea'); if (tse) tse.onclick = seaModal; const mp = $('#myProf'); if (mp) mp.onclick = () => profModal(null);
@@ -1211,6 +1355,7 @@ function cardModal(n, tab) {
       <div class="sub">${isHom(n) ? 'Édition Hommage · collector non jouable' : n === 0 ? 'N°000 · Ultime 1/1 · jouable avec les clans 001 à 005' : n === QUEEN ? 'N°000-II · Ultime 1/1 · jouable avec les clans 006 à 010' : n === COLLECTOR ? 'N°T-200 · Trophée · débloquée avec les 200 cartes des clans' : `N°${pad(n)} · Clan ${pad(c.cl)} ${esc(CLANS[c.cl].nm)}`} · <span style="color:${RCOL[c.rar]}">${esc(c.rar)}</span></div>
       ${o && isP ? `<div class="ctabs" role="tablist"><button role="tab" data-tab="card" aria-selected="${tab !== 'evo'}">Carte</button><button role="tab" data-tab="evo" aria-selected="${tab === 'evo'}">Évolution <span class="evbadge">Niv. ${lvOf(n)}</span>${upgCost(n) && owned(n) - 1 >= upgCost(n).d && st.points >= upgCost(n).p ? '<em class="dot"></em>' : ''}</button></div><div class="tabp" data-p="evo" ${tab === 'evo' ? '' : 'hidden'}>${upgradeHTML(n)}</div>` : ''}
       ${o ? `<div class="tabp" data-p="card" ${tab === 'evo' && isP ? 'hidden' : ''}>
+      ${window.FICHES && FICHES[n] ? '<button class="btn fbtn" id="fiche">📜 Fiche Pilote &amp; moto</button>' : ''}
       <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
       ${RULINGS[c.n] !== undefined && isP ? `<div class="rule">${esc(RULINGS[c.n])}</div>` : ''}
       ${isP && SELF_NEXT.has(c.n) ? '<div class="rule">Interprétation : ce bonus que le pilote se donne compte à partir de son prochain tour.</div>' : ''}
@@ -1229,6 +1374,7 @@ function cardModal(n, tab) {
   if (side) { document.querySelectorAll('.modal.side').forEach(x => x.remove()); m.classList.add('side'); document.body.classList.add('sideon'); }
   const close = () => { m.remove(); if (!document.querySelector('.modal.side')) document.body.classList.remove('sideon'); if (view === 'collection') viewCollection(); };
   m.addEventListener('click', e => { if (e.target === m) close(); });
+  { const fb = $('#fiche', m); if (fb) fb.onclick = () => ficheModal(n); }
   $('#cls', m).onclick = close; $('#zm', m).onclick = () => $('#zm', m).classList.toggle('back');
   if (o && isP) { bindUpgrade(m, n); m.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { m.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); m.querySelectorAll('.tabp').forEach(p => p.hidden = p.dataset.p !== b.dataset.tab); $('#dust', m) && ($('#dust', m).hidden = b.dataset.tab === 'evo'); }); if (tab === 'evo' && $('#dust', m)) $('#dust', m).hidden = true; }
   const bu = $('#buy', m); if (bu) bu.onclick = () => { st.points -= price; st.coll[n] = 1; save(); m.remove(); revealCards([n], 'Nouvelle carte', () => route(view)); };
@@ -2554,7 +2700,8 @@ function dragRun(opt) {
     const prof = opt.prof || DAI.run;
     // l'adversaire : simulé à part, puis rejoué à l'échelle de son temps (fantôme, ordinateur ou rediffusion)
     let tOp = null, tMeFixed = null;
-    if (opt.mode === 'live' && B) tOp = dragSimTime(B, L, prof, (rng() * 1e9) | 0);
+    if (opt.mode === 'live' && B) tOp = opt.opT || dragSimTime(B, L, prof, (rng() * 1e9) | 0);
+    const DST = { rt: null, ps: false, fs: false, sh: [] };
     if (opt.mode === 'solo' && opt.ghost) tOp = opt.ghost;
     if (opt.mode === 'replay') { tMeFixed = opt.times[0]; tOp = opt.times[1]; }
     const traceOf = (car, T) => { const s = dragState(car), r2 = mulberry(4242), pts = []; s.go = true; const dt = 1 / 60; while (s.d < L && s.t < 90) { dragAuto(s, DAI.legende, r2); dragStep(s, dt); pts.push([s.t, s.d, s.v, s.g, s.rpm]); } const k = T / s.t; return pts.map(p => [p[0] * k, p[1], p[2] / k, p[3], p[4]]); };
@@ -2562,7 +2709,7 @@ function dragRun(opt) {
     const at = (tr, t) => { if (!tr || t <= 0) return [0, 0, 0, 0.12]; let lo = 0, hi = tr.length - 1; if (t >= tr[hi][0]) return [L, tr[hi][2], tr[hi][3], 0.3]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] < t) lo = m; else hi = m; } return [tr[lo][1], tr[lo][2], tr[lo][3], tr[lo][4]]; };
     const ar = $('#arena') || document.body;
     const d = document.createElement('div'); d.className = 'drag'; d.innerHTML = `
-      <div class="dgtop"><div><small>${esc(ev.nm)}${opt.mode === 'solo' ? ' · contre la montre' : ''}</small><b>Manche ${opt.idx + 1} / 5</b></div><div class="dgsc">Toi <b>${opt.sc[0]}</b> – <b>${opt.sc[1]}</b></div></div>
+      <div class="dgtop"><div><small>${esc(ev.nm)}${opt.mode === 'solo' ? ' · contre la montre' : ''}</small><b>${opt.lab ? esc(opt.lab) : `Manche ${opt.idx + 1} / 5`}</b></div>${opt.lab ? '' : `<div class="dgsc">Toi <b>${opt.sc[0]}</b> – <b>${opt.sc[1]}</b></div>`}</div>
       <div class="dgdist"><small id="dgD">0 m / ${L} m</small><div class="tr"></div><span class="dgdot me" style="background-image:url(${img(opt.me.n)})"></span>${B || opt.ghost ? `<span class="dgdot dgop" style="background-image:url(${img((opt.op || opt.me).n)})"></span>` : ''}<span class="fl">🏁</span></div>
       <canvas class="dgcv"></canvas>
       <div class="dgtree" id="dgT"><i></i><i></i><i></i><i class="gr"></i></div>
@@ -2602,10 +2749,10 @@ function dragRun(opt) {
     const setBtn = () => { btn.innerHTML = sMe.g >= A.nG - 1 ? 'DERNIER RAPPORT<small>Plein gaz jusqu\'à la ligne !</small>' : 'PASSER LA VITESSE ▲<small>Quand l\'aiguille est dans le vert</small>'; btn.classList.toggle('top', sMe.g >= A.nG - 1); };
     const press = () => { if (!live || finMe) return;
       if (phase === 'lights') { if (!falseSt) { falseSt = 1; msg('FAUX DÉPART', '#ff8f8f', '+0,5 s de pénalité'); sfx('lose'); btn.innerHTML = 'ATTENDS…<small>Pénalité</small>'; } return; }
-      if (!sMe.go) { sMe.go = true; sMe.t = 0; rt = (performance.now() - tGreen) / 1000; if (falseSt) rt += 0.5;
+      if (!sMe.go) { sMe.go = true; sMe.t = 0; rt = (performance.now() - tGreen) / 1000; if (falseSt) rt += 0.5; DST.rt = rt; DST.fs = !!falseSt; DST.ps = !falseSt && rt <= A.win;
         if (!falseSt && rt <= A.win) { sMe.launch = 1.12; fx.punch = 0.8; fx.flash = 0.25; msg('DÉPART PARFAIT !', '#7dff9a', `réaction ${Math.round(rt * 1000)} ms`); sfx('nitro'); } else if (!falseSt) msg(rt < 0.45 ? 'Bon départ' : 'Départ lent', rt < 0.45 ? '#fff' : '#ffd76a', `réaction ${Math.round(rt * 1000)} ms`);
         setBtn(); return; }
-      const q = dragShift(sMe); if (q) { const [t, c] = SHQ[q]; msg(t, c, `${sMe.g + 1}e rapport`); fx.punch = q === 'parfait' ? 1 : 0.55; fx.bf = 1; fx.flash = q === 'parfait' ? 0.3 : 0.12; pop(); sfx(q === 'parfait' ? 'rev' : 'swish'); if (navigator.vibrate) try { navigator.vibrate(q === 'parfait' ? 25 : 60); } catch (e) {} setBtn(); } };
+      const q = dragShift(sMe); if (q) { DST.sh.push(q); const [t, c] = SHQ[q]; msg(t, c, `${sMe.g + 1}e rapport`); fx.punch = q === 'parfait' ? 1 : 0.55; fx.bf = 1; fx.flash = q === 'parfait' ? 0.3 : 0.12; pop(); sfx(q === 'parfait' ? 'rev' : 'swish'); if (navigator.vibrate) try { navigator.vibrate(q === 'parfait' ? 25 : 60); } catch (e) {} setBtn(); } };
     btn.onpointerdown = e => { e.preventDefault(); press(); };
     const key = e => { if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); press(); } }; addEventListener('keydown', key);
     lights();
@@ -2665,7 +2812,7 @@ function dragRun(opt) {
       let meD, meV, meG, meR;
       if (live) { if (phase === 'race' && sMe.go && !finMe) { for (let k = 0; k < 4; k++) dragStep(sMe, dt / 4); if (sMe.d >= L) { finMe = sMe.t + rt; sMe.fin = 1; } } else if (!sMe.go) dragStep(sMe, rdt);
         meD = Math.min(L, sMe.d); meV = sMe.v; meG = sMe.go ? sMe.g + 1 : 'N'; meR = Math.min(1.03, sMe.rpm + (sMe.go ? (Math.random() - 0.5) * 0.012 : 0));
-        if (sMe.rpm >= 1 && sMe.lim > 0.6 && sMe.g < A.nG - 1) { dragShift(sMe); fx.bf = 1; pop(); msg('Rupteur !', '#ff8f8f', 'Passage automatique'); setBtn(); } }
+        if (sMe.rpm >= 1 && sMe.lim > 0.6 && sMe.g < A.nG - 1) { dragShift(sMe); DST.sh.push('tard'); fx.bf = 1; pop(); msg('Rupteur !', '#ff8f8f', 'Passage automatique'); setBtn(); } }
       else { const p = at(trA, phase === 'race' ? tSim : 0); meD = p[0]; meV = p[1]; meG = phase === 'race' ? p[2] + 1 : 'N'; meR = p[3]; if (phase === 'race' && p[2] !== lastG) { if (lastG >= 0 && p[2] > lastG) { fx.bf = 1; fx.punch = 0.6; pop(); } lastG = p[2]; } if (tSim >= tMeFixed && !finMe) finMe = tMeFixed; }
       // adversaire
       let opD = 0; if (trB) { const p = at(trB, phase === 'race' ? tSim : 0); opD = p[0]; opV = p[1]; if (tOp && tSim >= tOp && !finOp) { finOp = tOp; sfx('swish'); } }
@@ -2682,7 +2829,8 @@ function dragRun(opt) {
       const allDone = finMe && (!trB || finOp || tSim > (tOp || 0) + 0.1);
       if (!allDone) return requestAnimationFrame(loop);
       removeEventListener('keydown', key); engineStop(); windOff();
-      setTimeout(() => { done({ tMe: finMe, tOp: tOp, el: d }); }, 300);
+      if (live) try { dragAfter(opt, A, B, finMe, tOp, DST); } catch (e) {}
+      setTimeout(() => { done({ tMe: finMe, tOp: tOp, el: d, stats: DST }); }, 300);
     };
     let lastG = -1;
     requestAnimationFrame(loop);
@@ -2734,6 +2882,181 @@ function dragModal() {
   draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') m.remove(); });
 }
 
+/* =========================================================
+   LES NUITS DU DRAG : histoire, défi du jour, défis d'adresse, records
+   ========================================================= */
+const DL = [
+  { id: 'am', nm: 'Amateur', sub: 'Les recrues du port', prof: 'balade', blv: 1, riders: [
+    { n: 141, L: 'd400', t: 'Mes lunettes en os me protègent de la neige. Ce soir, elles vont surtout me protéger de ta poussière.' },
+    { n: 142, L: 'd400', t: 'Garde ta chapka bien vissée : à mon départ, ça souffle comme un blizzard.' },
+    { n: 162, L: 'd400', t: 'Je joue à contre-temps… mais au feu vert, je suis toujours pile à l\'heure.' },
+    { n: 104, L: 'd400', t: 'Mes mains sont bandées pour frapper juste. Au départ aussi, je frappe juste.' },
+    { n: 169, L: 'd400', t: 'Tu m\'entendras arriver. Le problème, c\'est que tu m\'entendras aussi partir devant.' },
+    { n: 180, L: 'd400', boss: 1, t: 'Sur mon quai, les basses s\'arrêtent quand je démarre. Ce soir, c\'est toi qui vas écouter.' }] },
+  { id: 'pro', nm: 'Pro', sub: 'La piste de l\'aéroport', prof: 'run', blv: 2, riders: [
+    { n: 172, L: 'd400', t: 'Un sound clash ou un drag, c\'est pareil : celui qui fait le plus de bruit gagne.' },
+    { n: 152, L: 'd400', t: 'Le point de non-retour ? C\'est là que ça devient amusant. Allume tes phares, moi j\'ai ma lampe frontale.' },
+    { n: 80, L: 'd400', t: 'Je ne cours plus que pour les grandes occasions. Estime-toi honoré… et garde tes distances avec mon manteau.' },
+    { n: 119, L: 'd1000', t: 'Plus je vais vite, plus ça brûle. Sur 1000 mètres, j\'ai tout le temps de chauffer.' },
+    { n: 153, L: 'd1000', t: 'Ma VMAX démarre comme une avalanche. Accroche-toi à ton guidon.' },
+    { n: 120, L: 'd1000', boss: 1, t: 'J\'ai gagné ma dernière course sans regarder derrière moi. Je n\'ai pas l\'intention de commencer ce soir.' }] },
+  { id: 'leg', nm: 'Légende', sub: 'La ligne droite des chefs', prof: 'legende', blv: 4, riders: [
+    { n: 139, L: 'd1000', t: 'Je veille à ce que personne ne reste en arrière. Ce soir, je ferai une exception pour toi.' },
+    { n: 40, L: 'd1000', t: 'Je n\'élève jamais la voix. Mon moteur s\'en charge pour moi.' },
+    { n: 60, L: 'd1000', t: 'Regarde bien ma cape rouge. C\'est tout ce que tu vas voir de moi.' },
+    { n: 140, L: 'd1000', t: 'Tout est réglé au millimètre. Il ne reste plus qu\'à te le prouver.' },
+    { n: 160, L: 'd1000', t: 'La nuit, on suit mon étoile. Ce soir, tu ne verras que mon feu arrière.' },
+    { n: 'KQ', L: 'd1000', boss: 1, t: '' }] },
+];
+const KQLINE = { 0: 'Cinq clans. Une seule légende. Montre-moi pourquoi tu mériterais ma couronne.', [QUEEN]: 'Cinq clans. Une seule reine. Incline-toi… ou dépasse-moi.' };
+const dlKQ = () => (st.starter || 1) >= 6 ? QUEEN : 0;
+const dlN = r => r.n === 'KQ' ? dlKQ() : r.n;
+const dlSt = () => { st.dlg = st.dlg || { b: {} }; st.dlg.b = st.dlg.b || {}; return st.dlg; };
+const dlKey = (d, i) => DL[d].id + '-' + i;
+const dlOpen = d => d === 0 || !!dlSt().b[dlKey(d - 1, 5)];
+const dlAvail = (d, i) => dlOpen(d) && (i === 0 || !!dlSt().b[dlKey(d, i - 1)]);
+const dlLv = (d, i) => Math.min(5, DL[d].blv + (i >= 3 ? 1 : 0) + (i === 5 ? 1 : 0));
+const DLT = [[12.6, 12.4, 12.2, 12.0, 11.8, 11.5], [11.4, 11.2, 11.0, 20.6, 20.3, 19.9], [19.7, 19.6, 19.5, 19.4, 19.3, 19.15]];
+function dlTime(d, i) { return DLT[d][i] + (mulberry(7919 * (d + 1) + 131 * i)() - 0.5) * 0.06; }
+const DSK = [
+  { id: 'ps', ic: '🚦', nm: 'Départ parfait', d: 'Réussis un départ dans la fenêtre parfaite', p: 30 },
+  { id: 'cp', ic: '✨', nm: 'Course parfaite', d: 'Départ parfait et tous les passages de vitesse parfaits dans la même course', p: 80 },
+  { id: 'dv', ic: '🐢', nm: 'David contre Goliath', d: 'Gagne contre une moto plus rapide que la tienne', p: 60 },
+  { id: 's4', ic: '⏱️', nm: 'Moins de 10,5 s', d: 'Termine un 400 m en moins de 10,5 secondes', p: 60 },
+  { id: 's10', ic: '🚀', nm: 'Moins de 21 s', d: 'Termine un 1000 m en moins de 21 secondes', p: 80 },
+  { id: 'cm', ic: '🎯', nm: 'Petite moto, gros chrono', d: 'Gagne une course de Drag avec une carte Commune', p: 50 },
+];
+function dragTitles() { const b = dlSt().b, k = (st.dsk || {}); return [['Recrue du Drag', !!b[dlKey(0, 5)]], ['Pro du Drag', !!b[dlKey(1, 5)]], ['Roi du quart de mile', !!b[dlKey(2, 5)]], ['Main en or', !!k.cp]]; }
+/* après chaque course jouée à la main : records par moto, défis d'adresse */
+function dragAfter(opt, A, B, tMe, tOp, S) {
+  if (!tMe) return; const n = opt.me.n, ev = opt.ev.id, ms = Math.round(tMe * 1000);
+  st.drec = st.drec || {}; const R = st.drec[n] = st.drec[n] || {}; const newRec = !R[ev] || ms < R[ev]; if (newRec) R[ev] = ms;
+  st.dragBest = st.dragBest || {}; if (!st.dragBest[ev] || ms < st.dragBest[ev]) st.dragBest[ev] = ms;
+  const win = tOp ? tMe <= tOp : null, K = st.dsk = st.dsk || {}, got = [];
+  const ok = id => { if (!K[id]) { K[id] = Date.now(); const x = DSK.find(y => y.id === id); st.points += x.p; got.push(x); } };
+  if (S.ps) ok('ps');
+  if (S.ps && S.sh.length >= A.nG - 1 && S.sh.every(q => q === 'parfait')) ok('cp');
+  if (win && B && dragCar(opt.op).vmax > A.vmax + 0.5) ok('dv');
+  if (ev === 'd400' && tMe < 10.5) ok('s4'); if (ev === 'd1000' && tMe < 21) ok('s10');
+  if (win && opt.me.c && opt.me.c.rar === 'Commune') ok('cm');
+  save(); hdr();
+  got.forEach((x, i) => setTimeout(() => { toast(`${x.ic} Défi réussi : ${x.nm} (+${x.p} points)`); sfx('rare'); }, 1400 + i * 2700));
+  if (newRec) setTimeout(() => toast(`🏁 Nouveau record pour ${opt.me.c.name} : ${fmtT(tMe)}`), 700);
+}
+/* choix du pilote */
+const dragScore = n => { const c = byId[n] || cardOf(n); return c ? c.V * 0.5 + c.P * 0.45 + c.I * 0.05 : 0; };
+function dragPick(title, filter, cb) {
+  const ids = ownedSet().map(nk).filter(n => gxRiderOk(n) && (!filter || filter(n))).sort((a, b) => dragScore(b) - dragScore(a));
+  const m = document.createElement('div'); m.className = 'modal dpick';
+  if (!ids.length) { toast('Aucun pilote de ta collection ne peut faire cette course'); return; }
+  m.innerHTML = `<div class="box"><h2>${esc(title)}</h2><p class="note">Les plus rapides en ligne droite en premier. Ton record s'affiche sous chaque pilote.</p>
+    <div class="dpg">${ids.map(n => { const c = cardOf(n), r = (st.drec || {})[n] || {}; return `<button data-n="${n}"><img src="${img(n)}" alt=""><b>${esc(c.name)}</b><small>P${c.P} · V${c.V}</small><em>${r.d400 ? '400 : ' + fmtT(r.d400 / 1000) : ''}${r.d1000 ? '<br>1000 : ' + fmtT(r.d1000 / 1000) : ''}</em></button>`; }).join('')}</div>
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="dpX">Annuler</button></div></div>`;
+  document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m) m.remove(); }); $('#dpX', m).onclick = () => m.remove();
+  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { m.remove(); cb(nk(b.dataset.n)); });
+}
+/* écran d'accueil du Drag */
+function dragHub() {
+  const m = document.createElement('div'); m.className = 'modal dhub';
+  const b = dlSt().b, done = Object.keys(b).length, D = dayDef(), dd = st.dday && st.dday.d === today() ? st.dday : null, K = st.dsk || {};
+  m.innerHTML = `<div class="box"><h2>🏁 Drag</h2><p class="note">Ligne droite, départ au feu vert et vitesses à la main.</p>
+    <button class="dhb story" id="dhS"><span>🌙</span><div><b>Les Nuits du Drag</b><small>L'histoire · ${done} / 18 courses gagnées${b[dlKey(2, 5)] ? ' · terminée !' : ''}</small></div></button>
+    <button class="dhb day" id="dhD"><span>📅</span><div><b>Défi du jour</b><small>${esc(D.txt)} · ${D.L === 'd400' ? '400 m' : '1000 m'}${dd ? ' · ton temps : ' + fmtT(dd.t / 1000) : ''}</small></div></button>
+    <button class="dhb" id="dhF"><span>🏎️</span><div><b>Course libre</b><small>5 manches avec ton équipe, contre l'ordinateur ou un ami</small></div></button>
+    <button class="dhb" id="dhK"><span>🎯</span><div><b>Défis d'adresse et records</b><small>${DSK.filter(x => K[x.id]).length} / ${DSK.length} défis réussis</small></div></button>
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="dhX">Fermer</button></div></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); m.addEventListener('click', e => { if (e.target === m) close(); }); $('#dhX', m).onclick = close;
+  $('#dhS', m).onclick = () => { close(); dlModal(); }; $('#dhD', m).onclick = () => { close(); dayModal(); };
+  $('#dhF', m).onclick = () => { close(); dragModal(); }; $('#dhK', m).onclick = () => { close(); dskModal(); };
+}
+/* la ligue */
+function dlModal(focus) {
+  const m = document.createElement('div'); m.className = 'modal dleague'; const b = dlSt().b;
+  m.innerHTML = `<div class="box"><div class="dlhd"><h2>🌙 Les Nuits du Drag</h2><p>Une ligue clandestine de courses en ligne droite, la nuit, sur une vieille piste d'aéroport abandonnée. Personne ne te connaît encore. Bats les 5 pilotes de chaque division, puis son boss, pour monter jusqu'à la Légende.</p></div>
+    ${DL.map((D, d) => `<section class="dldiv ${dlOpen(d) ? '' : 'lock'}"><h3><span>${d + 1}</span>${D.nm}<small>${esc(D.sub)}</small>${b[dlKey(d, 5)] ? '<em>✔ Terminée</em>' : ''}</h3>
+      ${dlOpen(d) ? `<div class="dlrow">${D.riders.map((r, i) => { const n = dlN(r), k = dlKey(d, i), ok = b[k], av = dlAvail(d, i);
+        return `<button class="dlr ${r.boss ? 'boss' : ''} ${ok ? 'won' : ''} ${av ? '' : 'lock'}" data-dl="${d}:${i}" ${av ? '' : 'disabled'}><img src="${img(n)}" alt=""><b>${esc(cardOf(n).name)}</b><small>${r.boss ? 'BOSS · ' : ''}${r.L === 'd400' ? '400 m' : '1000 m'}</small>${ok ? `<em>✔ ${fmtT(ok / 1000)}</em>` : av ? '<em class="go">À battre</em>' : '<em>🔒</em>'}</button>`; }).join('')}</div>` : `<p class="note">🔒 Bats le boss de la division ${d} pour débloquer celle-ci.</p>`}</section>`).join('')}
+    <p class="note">Récompenses : +30 points par pilote battu la première fois, +1 booster et +100 points par boss, un titre de profil par division.</p>
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="dlX">Fermer</button></div></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); m.addEventListener('click', e => { if (e.target === m) close(); }); $('#dlX', m).onclick = close;
+  m.querySelectorAll('[data-dl]').forEach(x => x.onclick = () => { const [d, i] = x.dataset.dl.split(':').map(Number); close(); dlIntro(d, i); });
+}
+function dlIntro(d, i) {
+  const D = DL[d], r = D.riders[i], n = dlN(r), c = cardOf(n), tOp = dlTime(d, i), line = r.n === 'KQ' ? KQLINE[n] : r.t, best = dlSt().b[dlKey(d, i)];
+  const m = document.createElement('div'); m.className = 'modal dlintro';
+  m.innerHTML = `<div class="box"><small class="dlk">${D.nm} · ${r.boss ? 'BOSS' : 'Pilote ' + (i + 1) + ' / 5'} · ${r.L === 'd400' ? '400 m' : '1000 m'}</small>
+    <img class="dlc" src="${img(n, 1)}" alt="${esc(c.name)}"><h2>${esc(c.name)}</h2><blockquote>« ${esc(line)} »</blockquote>
+    <div class="dlt"><span>Temps à battre</span><b>${fmtT(tOp)}</b>${best ? `<small>Ton meilleur : ${fmtT(best / 1000)}</small>` : ''}</div>
+    <div class="acts" style="justify-content:center"><button class="btn red" id="dlGo">Choisir mon pilote</button><button class="btn ghost" id="dlB">Retour</button></div></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); $('#dlB', m).onclick = () => { close(); dlModal(); };
+  $('#dlGo', m).onclick = () => dragPick(`Qui affronte ${c.name} ?`, null, my => { close(); dlRace(d, i, my, tOp); });
+}
+async function dlRace(d, i, my, tOp) {
+  const D = DL[d], r = D.riders[i], n = dlN(r), A = rcard(my), B = aiRacer(n, dlLv(d, i));
+  const res = await dragRun({ me: A, op: B, ev: DRAGEV[r.L], idx: 0, sc: [0, 0], mode: 'live', prof: DAI[D.prof], opT: tOp, lab: `${D.nm} · ${cardOf(n).name}` });
+  const win = res.tMe <= tOp, k = dlKey(d, i), G = dlSt(), first = win && !G.b[k], rew = [];
+  if (win) { const ms = Math.round(res.tMe * 1000); if (!G.b[k] || ms < G.b[k]) G.b[k] = ms; }
+  if (first) { st.points += 30; addXp(25); rew.push('+30 points', '+25 XP'); if (r.boss) { st.bonus = (st.bonus || 0) + 1; st.points += 100; rew.push('+1 booster', '+100 points'); rew.push(`Titre : ${['Recrue du Drag', 'Pro du Drag', 'Roi du quart de mile'][d]}`); } }
+  save(); hdr(); sfx(win ? 'win' : 'lose');
+  const el = res.el; el.querySelector('#dgB').style.visibility = 'hidden';
+  const nextOk = win && (i < 5 ? true : d < 2);
+  el.querySelector('.dghud').insertAdjacentHTML('beforeend', `<div class="dgres ${win ? 'good' : 'bad'}"><b>${win ? (r.boss ? 'BOSS BATTU !' : 'GAGNÉ') : 'PERDU'}</b><span>${fmtT(res.tMe)} contre ${fmtT(tOp)}</span>
+    ${win && r.boss ? `<p class="dlsay">${esc(r.n === 'KQ' ? (n === 0 ? 'Le King retire ses gants : « Tu as gagné le droit de rouler à mes côtés. »' : 'La Queen incline la tête : « Les cinq clans connaîtront ton nom. »') : d === 0 ? 'Emperor baisse le volume. La piste de l\'aéroport t\'ouvre ses portes.' : 'Shogun s\'incline. La ligne droite des chefs t\'attend.')}</p>` : !win ? `<p class="dlsay">${res.stats && res.stats.fs ? 'Faux départ… ' : ''}${res.stats && !res.stats.ps ? 'Essaie de partir pile au feu vert. ' : ''}Passe tes vitesses quand l'aiguille est dans le vert.</p>` : ''}
+    ${rew.length ? `<div class="rews">${rew.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+    <div class="acts" style="justify-content:center">${win ? '' : '<button class="btn red" id="dlR">Rejouer</button>'}${nextOk ? '<button class="btn red" id="dlN">Course suivante</button>' : ''}<button class="btn ghost" id="dlQ">La ligue</button></div></div>`);
+  const out = () => el.remove();
+  el.querySelector('#dlQ').onclick = () => { out(); dlModal(); };
+  const rr = el.querySelector('#dlR'); if (rr) rr.onclick = () => { out(); dlRace(d, i, my, tOp); };
+  const nx = el.querySelector('#dlN'); if (nx) nx.onclick = () => { out(); i < 5 ? dlIntro(d, i + 1) : dlIntro(d + 1, 0); };
+}
+/* défi du jour : la même course pour tout le monde */
+function dayDef() {
+  const t = today(), rng = mulberry([...t].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)), L = rng() < 0.5 ? 'd400' : 'd1000', k = Math.floor(rng() * 4), cl = 1 + Math.floor(rng() * 10), rar = ['Commune', 'Rare', 'Épique'][Math.floor(rng() * 3)];
+  const def = [{ txt: `avec une carte ${rar}`, f: n => cardOf(n).rar === rar }, { txt: `avec un pilote du clan ${CLANS[cl].nm}`, f: n => cardOf(n).cl === cl }, { txt: 'avec le pilote de ton choix', f: null }, { txt: `avec une moto ${CLANS[cl].moto}`, f: n => cardOf(n).cl === cl }][k];
+  const ref = def.f ? CARDS.filter(c => c.n >= 1 && c.n <= 200 && def.f(c.n)).sort((a, b) => dragScore(b.n) - dragScore(a.n))[2] || CARDS[5] : byId[100];
+  const goal = dragSimTime(dragCar(aiRacer(ref.n, 2)), DRAGEV[L].drag, DAI.run, 99);
+  return { d: t, L, txt: def.txt, f: def.f, goal };
+}
+function dayModal() {
+  const D = dayDef(), me = st.dday && st.dday.d === D.d ? st.dday : null;
+  const m = document.createElement('div'); m.className = 'modal dday';
+  m.innerHTML = `<div class="box"><h2>📅 Défi du jour</h2><p class="sub">La même course pour tous les joueurs aujourd'hui</p>
+    <div class="ddc"><b>${D.L === 'd400' ? '400 m' : '1000 m'}</b><span>${esc(D.txt)}</span></div>
+    <div class="dlt"><span>Objectif</span><b>${fmtT(D.goal)}</b><small>Bats-le une fois aujourd'hui : +50 points et +30 XP</small></div>
+    ${me ? `<p class="note">Ton meilleur temps aujourd'hui : <b>${fmtT(me.t / 1000)}</b> avec ${esc(cardOf(me.n).name)}${me.ok ? ' · objectif atteint ✔' : ''}</p>` : '<p class="note">Essais illimités : seul ton meilleur temps compte.</p>'}
+    <div class="acts" style="justify-content:center"><button class="btn red" id="ddGo">Choisir mon pilote</button>${MPON() ? '<button class="btn ghost" id="ddLb">Classement du jour</button>' : ''}<button class="btn ghost" id="ddX">Fermer</button></div></div>`;
+  document.body.appendChild(m); const close = () => m.remove(); m.addEventListener('click', e => { if (e.target === m) close(); }); $('#ddX', m).onclick = close;
+  const lb = $('#ddLb', m); if (lb) lb.onclick = () => { close(); window.LBK = 'dd'; lbModal(); };
+  $('#ddGo', m).onclick = () => dragPick('Défi du jour : ' + D.txt, D.f, my => { close(); dayRace(D, my); });
+}
+async function dayRace(D, my) {
+  const A = rcard(my);
+  const res = await dragRun({ me: A, op: null, ev: DRAGEV[D.L], idx: 0, sc: [0, 0], mode: 'solo', ghost: D.goal, lab: 'Défi du jour · ' + D.txt });
+  const ms = Math.round(res.tMe * 1000), old = st.dday && st.dday.d === D.d ? st.dday : null, rew = [];
+  const best = !old || ms < old.t, hit = res.tMe <= D.goal, first = hit && !(old && old.ok);
+  st.dday = { d: D.d, t: best ? ms : old.t, n: best ? my : old.n, ok: (old && old.ok) || hit };
+  if (first) { st.points += 50; addXp(30); rew.push('+50 points', '+30 XP'); }
+  save(); hdr(); sfx(hit ? 'win' : 'lose');
+  const el = res.el; el.querySelector('#dgB').style.visibility = 'hidden';
+  el.querySelector('.dghud').insertAdjacentHTML('beforeend', `<div class="dgres ${hit ? 'good' : 'bad'}"><b>${fmtT(res.tMe)}</b><span>${hit ? 'Objectif battu !' : 'Objectif : ' + fmtT(D.goal)}${best && old ? ' · nouveau meilleur temps du jour' : ''}</span>
+    ${rew.length ? `<div class="rews">${rew.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+    <div class="acts" style="justify-content:center"><button class="btn red" id="ddR">Réessayer</button>${MPON() ? '<button class="btn ghost" id="ddL">Classement</button>' : ''}<button class="btn ghost" id="ddQ">Fermer</button></div></div>`);
+  const out = () => el.remove();
+  el.querySelector('#ddR').onclick = () => { out(); dayRace(D, my); }; el.querySelector('#ddQ').onclick = out;
+  const l = el.querySelector('#ddL'); if (l) l.onclick = () => { out(); window.LBK = 'dd'; lbModal(); };
+  statPush(true);
+}
+/* défis d'adresse et records */
+function dskModal() {
+  const K = st.dsk || {}, R = st.drec || {};
+  const recs = Object.keys(R).map(nk).filter(n => cardOf(n)).sort((a, b) => (R[a].d400 || 1e9) - (R[b].d400 || 1e9)).slice(0, 12);
+  const m = document.createElement('div'); m.className = 'modal dsk';
+  m.innerHTML = `<div class="box"><h2>🎯 Défis d'adresse</h2><div class="dskl">${DSK.map(x => `<div class="${K[x.id] ? 'ok' : ''}"><span>${x.ic}</span><div><b>${x.nm}</b><small>${x.d}</small></div><em>${K[x.id] ? '✔' : '+' + x.p}</em></div>`).join('')}</div>
+    <h2 style="margin-top:16px">🏁 Records par moto</h2>${recs.length ? `<div class="dskr">${recs.map(n => `<div><img src="${img(n)}" alt=""><b>${esc(cardOf(n).name)}</b><small>${R[n].d400 ? '400 m : ' + fmtT(R[n].d400 / 1000) : ''}${R[n].d400 && R[n].d1000 ? '<br>' : ''}${R[n].d1000 ? '1000 m : ' + fmtT(R[n].d1000 / 1000) : ''}</small></div>`).join('')}</div>` : '<p class="note">Fais ta première course de Drag pour enregistrer un record.</p>'}
+    <div class="acts" style="justify-content:center"><button class="btn ghost" id="dkX">Fermer</button></div></div>`;
+  document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m || e.target.id === 'dkX') m.remove(); });
+}
+
 /* ===== NOUVEAUTÉS (aide de jeu, décors, Draft…) ===== */
 /* BIKER DOGZ — nouveautés : aide de jeu sur table, collection physique, décors du garage, récompenses de clan,
    histoire des clans, mode Draft, partage en image, rareté réelle, historique des courses.
@@ -2761,7 +3084,9 @@ const DECO = [
   { id: 'a-rgb', cat: 'amb', v: 'rgb', nm: 'Éclairage RGB', p: 400, sw: 'linear-gradient(90deg,#f33,#ff3,#3f3,#3ff,#33f,#f3f)' },
   { id: 'e-all', cat: 'ens', v: 'all', nm: 'Enseigne de clan (au choix)', p: 600 },
 ];
-const CATS = [['neon', 'Enseigne néon'], ['sol', 'Sol'], ['mur', 'Murs'], ['amb', 'Ambiance'], ['ens', 'Emblème de clan']];
+const CATS = [['neon', 'Enseigne néon'], ['amb', 'Ambiance'], ['ens', 'Emblème de clan']];
+P.posterPick = () => posterModal(() => { if (view === 'garage') route('garage'); });
+P.refund = () => { const D = dst(); if (D.rb) return 0; const v = DECO.filter(x => (x.cat === 'sol' || x.cat === 'mur') && x.p && D.own[x.id]).reduce((a, x) => a + x.p, 0); D.rb = 1; if (v) { st.points += v; } save(); return v; };
 const dst = () => { st.deco = st.deco || { own: {}, sel: {} }; st.deco.own = st.deco.own || {}; st.deco.sel = st.deco.sel || {}; return st.deco; };
 P.deco = () => { const D = dst(), s = D.sel, o = {}; if (s.neon) o.neon = (DECO.find(x => x.id === s.neon) || {}).v; if (s.sol) o.sol = (DECO.find(x => x.id === s.sol) || {}).v; if (s.mur) o.mur = (DECO.find(x => x.id === s.mur) || {}).v; if (s.amb) o.amb = (DECO.find(x => x.id === s.amb) || {}).v; if (s.ens) o.ens = s.ens; return o; };
 P.posters = () => { const p = (st.posters || []).filter(n => owned(n)); return p.length ? p.map(n => n) : null; };
@@ -2908,67 +3233,68 @@ async function shareRace(w, wins) {
    ========================================================= */
 const CH = ['Les origines', 'Le territoire', 'Les rivaux', 'L\'épreuve', 'Le bras droit', 'La légende'];
 const STORY = {
-  1: ['Les Bull Terriers sont nés dans les stations-service abandonnées de la vieille route. Pas de chef, pas de loi : juste des Indian qui démarrent au premier coup de kick.',
+  1: ['Les Bull Terriers sont nés dans les stations-service abandonnées de la vieille route. Une seule loi, celle de Phoenix, et au-dessus de lui la couronne du King. Le reste, ce sont des Indian qui démarrent au premier coup de kick.',
     'Leur territoire, ce sont les lignes droites brûlées par le soleil. Tequila, Rusty et Wild y font leurs premiers runs, phares éteints, pour apprendre à sentir la route.',
     'Outlaw et Bandit ont longtemps roulé seuls. C\'est Rocket qui les a convaincus qu\'une meute file plus vite qu\'un loup solitaire.',
     'Pour porter les couleurs du clan, il faut tenir tête à Thunder sur trois virages sans lâcher la poignée. Beaucoup ont essayé. Peu ont réussi.',
     'Indiana et Vixen veillent sur la meute. Lui connaît chaque piste du désert, elle repère un piège à des kilomètres.',
-    'On raconte que Phoenix a fini sa première course en flammes, et qu\'il est reparti dans la nuit. Depuis, aucun Bull Terrier n\'abandonne.'],
+    'On raconte que Phoenix a fini sa première course en flammes, et qu\'il est reparti dans la nuit. Depuis, aucun Bull Terrier n\'abandonne, et Phoenix ne s\'incline que devant le King.'],
   2: ['Les Cane Corso roulent comme ils ont toujours vécu : en légion. Leurs Harley-Davidson avancent en formation serrée, chrome contre chrome.',
     'Ils tiennent les grandes avenues et les ponts d\'acier. Brutus, Diesel et Goliath gardent l\'entrée de la ville comme des sentinelles.',
     'Valkyrie et Havoc ont fait du clan une machine de guerre sur bitume. Ici, chaque pilote connaît sa place dans la colonne.',
     'Le baptême se fait sur la grande ligne droite : tenir l\'aspiration de Kaiser jusqu\'au bout, sans jamais le doubler. Le respect avant la vitesse.',
-    'Reine décide, Juggernaut exécute. À eux deux, ils ont ramené le clan au sommet après des années dans l\'ombre.',
-    'Imperator n\'élève jamais la voix. Quand son moteur gronde au bout du boulevard, toute la ville sait qui commande.'],
+    'Reine et Juggernaut sont les bras droits d\'Imperator : elle décide de la manœuvre, il l\'exécute. À eux deux, ils ont ramené le clan au sommet après des années dans l\'ombre.',
+    'Imperator n\'élève jamais la voix. Quand son moteur gronde au bout du boulevard, toute la ville sait qui commande. Seul le King peut lui donner un ordre.'],
   3: ['Les American Staff ont grandi dans les orages. Leurs Buell rugissent quand le tonnerre éclate, comme pour lui répondre.',
     'Leur terrain, ce sont les routes de crête balayées par le vent. Flint, Jett et Mako y apprennent à rouler quand le ciel se déchire.',
     'Juno et Raptor ont fondé la tradition : on ne fuit pas la tempête, on court devant elle.',
-    'Pour être accepté, il faut finir la descente de Brimstone sous la pluie sans poser le pied. Banshee chronomètre, et elle ne pardonne rien.',
+    'Pour être accepté, il faut finir la descente de Brimstone sous la pluie sans poser le pied. Banshee chronomètre, et il ne pardonne rien.',
     'Tempest et Stratos sont les deux faces de l\'orage : l\'un frappe comme la foudre, l\'autre plane au-dessus de la mêlée.',
-    'Ares est le dieu de cette route. Quand il prend le départ, même la pluie semble attendre son signal.'],
+    'Ares est le dieu de cette route. Quand il prend le départ, même la pluie semble attendre son signal. Lui-même n\'attend que celui du King.'],
   4: ['Les Dobermann roulent en Ducati et en costume. Élégance, précision, discrétion : un clan né dans les ruelles de la vieille Italie.',
     'Ils règnent sur les cols en lacets, là où chaque virage se négocie au millimètre. Vesper, Nero et Dante y ont gravé leurs premières traces.',
     'Tempra et Belladonna ont imposé leur règle : on ne gagne pas en criant, on gagne en sortant du virage avant les autres.',
     'L\'épreuve d\'entrée est un seul virage, la nuit, devant Isolde. Elle juge la trajectoire, pas le chrono.',
     'Seraph et Vortex sont les ombres du parrain. On ne les voit jamais arriver, on les voit seulement repartir.',
-    'Cesare ne court plus que pour les grandes occasions. Ce soir-là, toute la famille se tait pour écouter sa Ducati.'],
+    'Cesare ne court plus que pour les grandes occasions. Ce soir-là, toute la famille se tait pour écouter sa Ducati. Le parrain n\'a qu\'un seul maître : le King.'],
   5: ['Les Bouledogues anglais roulent en Royal Enfield, thé dans la sacoche et moustache impeccable. Les gentlemen de la route.',
     'Leur domaine, ce sont les routes de campagne humides et les pavés des vieux bourgs. Puck, Wilbur et Hamish y paradent le dimanche.',
     'Tilda et Rupert ont fondé le club dans l\'arrière-salle d\'un pub. Le règlement tient sur une seule ligne : on salue toujours son adversaire.',
     'Pour obtenir l\'écusson, il faut boucler le tour du comté sous la pluie, sans une tache sur la veste. Prudence vérifie.',
     'Wallace et Sterling sont les piliers du club : l\'un pour la stratégie, l\'autre pour le panache.',
-    'Kingsley a fait la course du siècle sans jamais froisser son nœud papillon. Depuis, c\'est lui qu\'on appelle le Roi de la lande.'],
+    'Kingsley a fait la course du siècle sans jamais froisser sa tunique de garde royal. Depuis, c\'est lui qu\'on appelle le Roi de la lande, mais il répond toujours qu\'il n\'y a qu\'un seul roi : le King.'],
   6: ['Les Chow-Chow viennent des montagnes de l\'Est, où l\'on apprend la patience avant la vitesse. Leurs Kawasaki filent comme des lames.',
     'Ils gardent les routes de montagne entre les temples. Tankard, Bixby et Jagger y montent la garde au lever du soleil.',
     'Kaida et Ayame ont transmis le code du clan : rester calme quand tout va trop vite.',
     'L\'épreuve se court à l\'aube, entre les cerisiers. Dreadnought attend au dernier lacet : personne ne passe sans son accord.',
     'Sovereign et Caldera, le souverain et le volcan. L\'un réfléchit, l\'autre explose, et ensemble ils ne perdent presque jamais.',
-    'Shogun a gagné sa dernière course sans regarder une seule fois derrière lui. Ses adversaires, eux, n\'ont vu que son feu arrière.'],
+    'Shogun a gagné sa dernière course sans regarder une seule fois derrière lui. Ses adversaires, eux, n\'ont vu que son feu arrière. Shogun ne s\'incline que devant la Queen.'],
   7: ['Les Bergers allemands roulent en BMW avec la rigueur d\'une horloge. Chaque départ est préparé, chaque réglage noté.',
     'Leur territoire, ce sont les autoroutes sans limite et les forêts noires. Falk, Ansel et Rurik y patrouillent à vitesse constante.',
     'Greta et Volker ont écrit le premier carnet de route du clan. On y apprend tout, du pneu à la trajectoire.',
     'L\'examen d\'entrée se passe devant Sigrid, chronomètre en main : trois tours identiques au dixième près.',
     'Wotan et Reinhardt dirigent l\'escadron. Le premier trace la route, le second s\'assure que personne ne reste en arrière.',
-    'Alaric a mené la meute sur toutes les routes d\'Europe. On dit qu\'il n\'a jamais raté un départ.'],
+    'Alaric a mené la meute sur toutes les routes d\'Europe. On dit qu\'il n\'a jamais raté un départ, et qu\'il ne prend ses ordres que de la Queen.'],
   8: ['Les Huskys viennent du Grand Nord. Leurs Yamaha démarrent par moins trente degrés, et c\'est là qu\'ils sont les plus heureux.',
     'Ils tracent leurs pistes sur la glace et la neige. Kiska, Tundra et Aput y apprennent à glisser sans jamais tomber.',
     'Iska et Aurore ont uni les meutes dispersées. Depuis, le clan court ensemble, comme un traîneau.',
     'Pour rejoindre le clan, il faut traverser le lac gelé de nuit, guidé seulement par les étoiles. Boreal attend sur l\'autre rive.',
     'Sval et Yukon sont les éclaireurs. Ils sentent la tempête arriver bien avant qu\'elle ne frappe.',
-    'Arcturus porte le nom de l\'étoile qui guide les voyageurs du Nord. Quand il est en tête, la meute ne se perd jamais.'],
+    'Arcturus porte le nom de l\'étoile qui guide les voyageurs du Nord. Quand il est en tête, la meute ne se perd jamais. Au-dessus de lui, il n\'y a que la Queen.'],
   9: ['Les Rottweilers roulent en Triumph au rythme des basses. Leur clan est né autour d\'un sound system, un soir d\'été.',
     'Ils tiennent les quais du port et les rues qui vibrent la nuit. Zion, Solaro et Pimento y lancent les premières courses.',
     'Selector et Amara ont fait du clan une famille. Ici, on court pour la musique autant que pour la victoire.',
     'L\'épreuve se fait au son : finir la course avant la fin du morceau de Bassline. Pas une seconde de plus.',
     'Majesty et Zuri, la force tranquille et l\'étincelle. Leur duo fait danser tout le port.',
-    'Emperor n\'a jamais perdu une course sur son quai. Quand il démarre, les basses s\'arrêtent pour l\'écouter.'],
+    'Emperor n\'a jamais perdu une course sur son quai. Quand il démarre, les basses s\'arrêtent pour l\'écouter. Il ne baisse le volume que pour la Queen.'],
   10: ['Les Shar-Peï roulent en CFMOTO, entre néons et vieilles ruelles. Un clan né dans le bruit des grandes villes de l\'Est.',
     'Leur terrain, ce sont les toits, les marchés de nuit et les tunnels éclairés. Lian, Bao et Xun connaissent chaque raccourci.',
     'Nuo et Shen ont mis de l\'ordre dans les bandes rivales. Le clan a une seule règle : rester ensemble.',
     'Pour être accepté, il faut traverser le marché de nuit en pleine heure d\'affluence sans toucher un seul étal. Su observe depuis les toits.',
     'Mo et Wei sont les deux mains du clan : l\'une protège, l\'autre frappe.',
-    'Jun parle peu et roule vite. Dans toute la ville, on dit qu\'il est la seule légende à n\'avoir jamais été rattrapée.'],
+    'Jun parle peu et roule vite. Dans toute la ville, on dit qu\'il est la seule légende à n\'avoir jamais été rattrapée. Il a pourtant prêté serment à une seule personne : la Queen.'],
 };
+P.story = cl => storyModal(cl); P.shareCard = n => shareCard(n);
 function storyModal(cl) {
   const R = st.route || {}; const S = STORY[cl] || [];
   mk(box(`📖 L'histoire des ${esc(CLANS[cl].nm)}`, `Clan ${pad(cl)} · chaque étape gagnée de la Route débloque un chapitre`, `<div class="story" style="--cc:${CLANS[cl].c}"><img class="sme" src="img/m${cl}.webp" alt="">
@@ -3154,11 +3480,11 @@ P.views = { table: viewTable };
    HOOKS appelés par app.js
    ========================================================= */
 P.garageHook = () => {
-  const anchor = $('#g3d') || $('#main .ggrid') || $('#main section'); if (!anchor) return;
+  const anchor = $('#gx') || $('#g3d') || $('#main .ggrid') || $('#main section'); if (!anchor) return;
   const row = document.createElement('div'); row.className = 'erow plusrow';
   const todo = clanTodo().length;
   row.innerHTML = `<button class="eb" id="pTable"><span class="pic">🎲</span><b>Aide de jeu</b><span>Partie avec les vraies cartes</span></button>
-    <button class="eb" id="pDeco"><span class="pic">🎨</span><b>Décorer</b><span>Sol, murs, néons, posters</span></button>
+    <button class="eb" id="pDeco"><span class="pic">🎨</span><b>Décorer</b><span>Néon, ambiance, emblème, posters</span></button>
     <button class="eb" id="pPhys"><span class="pic">📦</span><b>Collection en vrai</b><span>${Object.keys(st.phys || {}).length} carte${Object.keys(st.phys || {}).length > 1 ? 's' : ''} cochée${Object.keys(st.phys || {}).length > 1 ? 's' : ''}</span></button>
     ${todo ? `<button class="eb hot" id="pClan"><span class="pic">🏆</span><b>Clan complet !</b><span>Récompense à réclamer</span><em class="badge">${todo}</em></button>` : ''}`;
   anchor.insertAdjacentElement('afterend', row);
@@ -3194,7 +3520,7 @@ P.combatHook = () => {
     <button class="eb hot" id="pDrag"><span class="pic">🏁</span><b>Drag</b><span>400 m ou 1000 m · départ et vitesses à la main</span></button>
     <button class="eb" id="pHist"><span class="pic">🕘</span><b>Historique</b><span>${(st.hist || []).length} course${(st.hist || []).length > 1 ? 's' : ''} enregistrée${(st.hist || []).length > 1 ? 's' : ''}</span></button>`;
   anchor.insertAdjacentElement('afterend', d);
-  $('#pDraft').onclick = draftGo; $('#pHist').onclick = histModal; $('#pDrag').onclick = dragModal;
+  $('#pDraft').onclick = draftGo; $('#pHist').onclick = histModal; $('#pDrag').onclick = dragHub;
 };
 P.routeHook = () => {
   $('#main').querySelectorAll('.rcl').forEach(a => { const b0 = a.querySelector('[data-r]'); if (!b0) return; const cl = +b0.dataset.r, R = st.route || {};
@@ -3207,6 +3533,62 @@ P.endHook = (e, w, wins) => {
   if (MCTX && MCTX.kind === 'draft') { const r = e.querySelector('#eR'); if (r) { r.textContent = 'Nouveau Draft'; r.onclick = () => { const ar = $('#arena'); if (ar) ar.remove(); MT = null; route('combat'); draftGo(); }; } }
 };
 })();
+
+/* =========================================================
+   FICHE PILOTE & MOTO
+   ========================================================= */
+function ficheModal(n) {
+  const c = cardOf(n), F = (window.FICHES || {})[n]; if (!c || !F) return;
+  const isU = n === 0 || n === QUEEN, cl = c.cl;
+  const sup = isU ? '' : cl <= 5 ? 'Chef suprême : The King (N°000) · clans 001 à 005' : 'Chef suprême : The Queen (N°000-II) · clans 006 à 010';
+  const med = n === QUEEN ? 'img/mq.webp' : `img/m${cl}.webp`;
+  const V = views4(n), VO = ['r', 'f', 'l', 'b'], VN = { r: 'Profil D', f: 'Face', l: 'Profil G', b: 'Arrière' };
+  const num = n === 0 ? 'N°000' : n === QUEEN ? 'N°000-II' : 'N°' + pad(n);
+  const clanTxt = isU ? 'Ultime 1/1' : `Clan ${pad(cl)} · ${esc(CLANS[cl].nm)}`;
+  const m = document.createElement('div'); m.className = 'modal fiche'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Fiche Pilote et moto');
+  m.innerHTML = `<div class="box"><div class="fhd"><b>📜 Fiche Pilote &amp; moto</b><button class="fx" aria-label="Fermer">✕</button></div>
+    <img class="fcard" src="${img(n, 1)}" alt="${esc(c.name)}">
+    <h2 class="fnm">${esc(c.name)}</h2>
+    <div class="ftags"><span class="r" style="background:${RCOL[c.rar] || 'var(--gold)'}">★ ${esc(c.rar)}</span><span>${num}</span>${isU ? '<span>Pièce unique 1/1</span>' : `<span>${clanTxt}</span>`}</div>
+    <div class="frole"><img src="${med}" alt=""><div><b>${/Chef|Cheffe/.test(F.r) ? '👑 ' : ''}${esc(F.r)}</b>${sup ? `<small>${sup}</small>` : ''}</div></div>
+    <section class="fsec"><h3>🐾 Le pilote</h3><p>${esc(F.p)}</p></section>
+    <section class="fsec"><h3>🏍️ La moto</h3><div class="fmn">${esc(c.moto)} · ${esc(c.col)}</div>
+      <div class="fstage" id="fst"><i class="fsh"></i><img id="fvi" src="${V ? V.r : sideImg(n)}" alt="${esc(c.moto)}">${V ? '<span class="frot">⟳ rotation auto · glisse pour tourner</span>' : ''}</div>
+      ${V ? `<div class="fth">${VO.map((k, i) => `<button data-v="${k}" class="${i ? '' : 'on'}"><img src="${V[k]}" alt="">${VN[k]}</button>`).join('')}</div>` : ''}
+      <p>${esc(F.m)}</p>
+      ${(() => { const r = (st.drec || {})[n]; return r ? `<div class="frec">🏁 Records Drag ${r.d400 ? `<span>400 m <b>${fmtT(r.d400 / 1000)}</b></span>` : ''}${r.d1000 ? `<span>1000 m <b>${fmtT(r.d1000 / 1000)}</b></span>` : ''}</div>` : ''; })()}
+      <button class="fsnd" id="fsnd">🔊 <span>Écouter le moteur</span><i></i><em>▶</em></button></section>
+    <section class="fsec fab"><b>⚡ ${esc(c.ab)}</b> — ${esc(c.txt)}</section>
+    <div class="ffoot">${isU ? '' : '<button class="btn ghost" id="fsto">📖 Histoire</button>'}<button class="btn ghost" id="fsha">📤 Partager</button></div></div>`;
+  document.body.appendChild(m);
+  let tm = 0, vi = 0, snd = null, sndT = 0;
+  const setV = i => { if (!V) return; vi = (i + 4) % 4; $('#fvi', m).src = V[VO[vi]]; m.querySelectorAll('[data-v]').forEach((b, j) => b.classList.toggle('on', j === vi)); };
+  const auto = () => { clearInterval(tm); if (V) tm = setInterval(() => setV(vi + 1), 1700); };
+  auto();
+  m.querySelectorAll('[data-v]').forEach((b, j) => b.onclick = () => { setV(j); auto(); });
+  if (V) { const st0 = $('#fst', m); let x0 = null, acc = 0;
+    st0.addEventListener('pointerdown', e => { x0 = e.clientX; acc = 0; clearInterval(tm); st0.setPointerCapture(e.pointerId); });
+    st0.addEventListener('pointermove', e => { if (x0 === null) return; acc += e.clientX - x0; x0 = e.clientX; if (Math.abs(acc) > 40) { setV(vi + (acc < 0 ? 1 : -1)); acc = 0; } });
+    const up = () => { if (x0 === null) return; x0 = null; auto(); }; st0.addEventListener('pointerup', up); st0.addEventListener('pointercancel', up); }
+  const stopSnd = () => { clearTimeout(sndT); if (snd) { const v = snd; snd = null; try { v.out.gain.setTargetAtTime(0, AC.currentTime, 0.12); setTimeout(() => { v.nodes.forEach(x => { try { x.stop(); } catch (e) {} }); v.out.disconnect(); }, 700); } catch (e) {} } const b = $('#fsnd', m); if (b) b.classList.remove('on'); };
+  $('#fsnd', m).onclick = () => {
+    if (snd) { stopSnd(); return; }
+    if (!sndOn()) { toast('Active le son en haut à droite pour écouter le moteur'); return; }
+    if (!ac()) return;
+    try { if (!NB) { NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const dd = NB.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = Math.random() * 2 - 1; }
+      snd = engVoice(n, 1); const v = snd; $('#fsnd', m).classList.add('on');
+      const seq = [[0, 0.06, 0.35], [900, 0.55, 1], [1500, 0.12, 0.3], [2200, 0.85, 1], [3000, 1, 1], [3500, 0.1, 0.25], [4300, 0.06, 0.3]];
+      seq.forEach(([t, x, g]) => setTimeout(() => { if (snd === v) engSet(v, x, g); }, t));
+      sndT = setTimeout(stopSnd, 5000);
+    } catch (e) { snd = null; }
+  };
+  const close = () => { clearInterval(tm); stopSnd(); m.remove(); };
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+  $('.fx', m).onclick = close;
+  const so = $('#fsto', m); if (so) so.onclick = () => { close(); if (window.PLUS && PLUS.story) PLUS.story(cl); };
+  $('#fsha', m).onclick = () => { if (window.PLUS && PLUS.shareCard) PLUS.shareCard(n); };
+  document.addEventListener('keydown', function k(e) { if (e.key === 'Escape' && document.body.contains(m)) { close(); document.removeEventListener('keydown', k); } });
+}
 
 boot();
 }
