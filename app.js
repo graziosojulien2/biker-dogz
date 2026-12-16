@@ -5,12 +5,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const byId = {}; for (const c of CARDS) byId[c.n] = c;
-const HOM = { n: 'H', name: 'Gratzob', rar: 'Hommage', cl: 0, race: 'Le Créateur', ab: "L'ESPRIT DU CRÉATEUR", txt: "À l'origine de BIKER DOGZ, deux motos de caractère et un compagnon fidèle.", moto: 'Indian Scout Bobber · CFMOTO 675SR-R', col: 'Noir & bleu', sign: 'Bull Terrier bringé' };
+const HOM = { n: 'H', name: 'Gratzob', rar: 'Hommage', cl: 0, race: 'Le Créateur', ab: "L'ESPRIT DU CRÉATEUR", txt: "À l'origine de BIKER DOGZ, deux motos de caractère et un compagnon fidèle.", moto: 'Julian Coyote Bobber · JG Moto Fenghuang 675', col: 'Noir & bleu', sign: 'Bull Terrier bringé' };
 const HOMX = {
-  HA: { n: 'HA', f: 'hom-alexandra', name: 'Alexandra', rar: 'Hommage', cl: 0, race: 'La Muse', ab: 'LE CŒUR DE LA MEUTE', txt: 'Celle qui fait battre le cœur du créateur et veille sur toute la meute.', moto: 'Mini Cooper 2010', col: 'Rouge', sign: 'Chihuahua' },
-  HN: { n: 'HN', f: 'hom-nina', name: 'Nina', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LA PETITE ÉTINCELLE', txt: 'La plus jeune de la meute, celle qui illumine chaque balade.', moto: 'Quad MiniMX CRZ 125', col: 'Noir & rose', sign: 'Uros, Bull Terrier miniature' },
-  HO: { n: 'HO', f: 'hom-noah', name: 'Noah', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: "L'HÉRITIER DE LA ROUTE", txt: 'Le fils du créateur, prêt à prendre la route à son tour.', moto: 'Trottinette Ninebot', col: 'Gris', sign: 'Uros, Bull Terrier miniature' },
-  HQ: { n: 'HQ', f: 'hom-quentin', name: 'Quentin', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LE COMPAGNON DE ROUTE', txt: 'Arrivé dans la meute, il en est devenu un pilier.', moto: 'Aprilia SR 50', col: 'Rouge & blanc', sign: 'Cane Corso noire' }
+  HA: { n: 'HA', f: 'hom-alexandra', name: 'Alexandra', rar: 'Hommage', cl: 0, race: 'La Muse', ab: 'LE CŒUR DE LA MEUTE', txt: 'Celle qui fait battre le cœur du créateur et veille sur toute la meute.', moto: 'Citadine anglaise 2010', col: 'Rouge', sign: 'Chihuahua' },
+  HN: { n: 'HN', f: 'hom-nina', name: 'Nina', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LA PETITE ÉTINCELLE', txt: 'La plus jeune de la meute, celle qui illumine chaque balade.', moto: 'Quad 125', col: 'Noir & rose', sign: 'Uros, Bull Terrier miniature' },
+  HO: { n: 'HO', f: 'hom-noah', name: 'Noah', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: "L'HÉRITIER DE LA ROUTE", txt: 'Le fils du créateur, prêt à prendre la route à son tour.', moto: 'Trottinette électrique', col: 'Gris', sign: 'Uros, Bull Terrier miniature' },
+  HQ: { n: 'HQ', f: 'hom-quentin', name: 'Quentin', rar: 'Hommage', cl: 0, race: 'Enfant du créateur', ab: 'LE COMPAGNON DE ROUTE', txt: 'Arrivé dans la meute, il en est devenu un pilier.', moto: 'Scooter sportif 50', col: 'Rouge & blanc', sign: 'Cane Corso noire' }
 };
 const HIDS = ['H', 'HA', 'HN', 'HO', 'HQ'];
 const isHom = n => typeof n === 'string' && n[0] === 'H';
@@ -18,7 +18,7 @@ const TOTAL = 203 + HIDS.length;
 const homNums = id => id === 'H' ? st.hom : ((st.homx = st.homx || {})[id] = (st.homx[id] || []));
 const nk = k => isHom(k) ? k : +k;
 let lastHom = {};
-const CLANS = { 1: { nm: 'Bull Terrier', moto: 'Indian', c: 'var(--c1)' }, 2: { nm: 'Cane Corso', moto: 'Harley-Davidson', c: 'var(--c2)' }, 3: { nm: 'American Staff', moto: 'Buell', c: 'var(--c3)' }, 4: { nm: 'Dobermann', moto: 'Ducati', c: 'var(--c4)' }, 5: { nm: 'Bouledogue anglais', moto: 'Royal Enfield', c: 'var(--c5)' } , 6: { nm: 'Chow-Chow', moto: 'Kawasaki', c: 'var(--c6)' }, 7: { nm: 'Berger allemand', moto: 'BMW', c: 'var(--c7)' }, 8: { nm: 'Husky', moto: 'Yamaha', c: 'var(--c8)' }, 9: { nm: 'Rottweiler', moto: 'Triumph', c: 'var(--c9)' }, 10: { nm: 'Shar-Peï', moto: 'CFMOTO', c: 'var(--c10)' } };
+const CLANS = { 1: { nm: 'Bull Terrier', moto: 'Julian Motor Co.', c: 'var(--c1)' }, 2: { nm: 'Cane Corso', moto: 'Mercer & Kessler', c: 'var(--c2)' }, 3: { nm: 'American Staff', moto: 'Calder', c: 'var(--c3)' }, 4: { nm: 'Dobermann', moto: 'Castellani Moto', c: 'var(--c4)' }, 5: { nm: 'Bouledogue anglais', moto: 'Ashby & Crane', c: 'var(--c5)' } , 6: { nm: 'Chow-Chow', moto: 'Tsurugi Motors', c: 'var(--c6)' }, 7: { nm: 'Berger allemand', moto: 'Falkenrad', c: 'var(--c7)' }, 8: { nm: 'Husky', moto: 'Kaamos', c: 'var(--c8)' }, 9: { nm: 'Rottweiler', moto: 'Dubplate Motors', c: 'var(--c9)' }, 10: { nm: 'Shar-Peï', moto: 'JG Moto', c: 'var(--c10)' } };
 const CLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const QUEEN = 201, COLLECTOR = 202;
 const isUlt = n => n === 0 || n === QUEEN;
@@ -185,7 +185,7 @@ const FOIL_R = new Set(['Ultra Rare', 'Légendaire', 'Ultime', 'Trophée']);
 const isFoil = n => isHom(n) || FOIL_R.has(cardOf(n).rar);
 const POP = {"0":[5.56,9.17,88.89],"1":[10.14,9.17,84.31],"2":[5.56,9.17,88.89],"3":[5.56,9.17,88.89],"4":[5.56,10.1,88.89],"5":[5.56,9.17,88.89],"6":[5.56,9.17,88.89],"7":[16.94,9.17,77.5],"8":[5.56,10.21,87.36],"9":[5.56,9.17,88.89],"10":[5.56,9.17,88.89],"11":[5.56,9.17,88.89],"12":[5.56,9.17,88.89],"13":[5.56,9.17,88.89],"14":[5.56,9.17,88.89],"15":[5.56,9.17,88.19],"16":[5.56,9.38,88.89],"17":[5.56,9.17,88.89],"18":[6.53,9.17,87.92],"19":[5.56,9.17,88.89],"20":[5.56,9.17,88.89],"21":[12.64,9.17,81.81],"22":[16.81,9.17,77.64],"23":[15.28,9.17,79.17],"24":[14.86,9.17,79.58],"25":[12.78,9.17,81.67],"26":[5.56,9.17,87.22],"27":[13.61,9.17,80.83],"28":[15.69,9.17,78.75],"29":[16.11,9.17,77.08],"30":[13.19,9.17,81.25],"31":[21.11,9.17,73.33],"32":[16.25,9.17,78.19],"33":[12.22,9.17,82.22],"34":[5.56,9.17,88.89],"35":[5.56,9.17,88.89],"36":[5.56,9.17,88.89],"37":[5.56,9.17,88.89],"38":[5.56,9.17,88.89],"39":[5.56,9.17,88.89],"40":[5.56,9.17,88.89],"41":[5.56,9.9,88.89],"42":[10.42,11.15,81.67],"43":[5.56,10.0,88.89],"44":[11.11,9.79,83.33],"45":[11.81,9.69,82.64],"46":[7.08,10.73,87.36],"47":[7.92,9.79,83.89],"48":[10.42,10.73,80.97],"49":[8.06,9.38,85.97],"50":[14.03,11.25,80.42],"51":[11.25,9.9,83.19],"52":[9.58,10.1,79.31],"53":[5.56,10.21,82.78],"54":[5.56,10.1,83.06],"55":[9.58,10.62,84.86],"56":[5.56,10.1,85.42],"57":[5.56,10.21,85.14],"58":[9.86,10.52,84.58],"59":[5.56,9.69,86.94],"60":[5.56,10.0,88.89],"61":[5.56,9.17,88.89],"62":[14.44,9.17,70.56],"63":[5.97,9.17,80.42],"64":[8.06,9.17,86.39],"65":[10.42,9.17,77.22],"66":[5.56,9.17,85.56],"67":[9.17,9.17,77.08],"68":[5.56,9.17,82.5],"69":[7.36,9.17,76.94],"70":[6.11,9.17,83.06],"71":[5.56,9.17,80.28],"72":[5.56,9.17,80.83],"73":[15.28,9.17,73.61],"74":[5.56,9.17,83.47],"75":[10.97,9.17,76.39],"76":[5.56,9.17,80.56],"77":[7.5,9.17,79.58],"78":[5.56,9.17,88.89],"79":[5.97,9.17,79.86],"80":[5.56,9.17,88.89],"81":[5.56,10.21,78.61],"82":[5.56,11.04,78.47],"83":[5.56,10.94,80.28],"84":[13.06,11.04,74.03],"85":[5.56,10.31,85.0],"86":[5.56,11.15,84.03],"87":[5.56,10.52,82.5],"88":[5.56,10.83,87.5],"89":[5.56,9.79,88.89],"90":[5.56,9.17,78.33],"91":[5.97,9.48,88.47],"92":[9.44,9.79,75.56],"93":[17.08,12.08,75.56],"94":[9.31,9.79,81.94],"95":[7.92,9.27,78.75],"96":[5.56,10.21,88.89],"97":[8.33,10.73,85.69],"98":[12.22,11.25,82.22],"99":[5.56,11.25,86.94],"100":[8.19,9.17,79.72],"101":[8.33,10.83,86.11],"102":[14.31,10.83,73.75],"103":[15.28,10.94,77.08],"104":[8.33,10.83,83.06],"105":[8.33,10.83,79.31],"106":[8.33,10.0,85.28],"107":[8.33,10.62,80.28],"108":[11.25,10.73,80.28],"109":[10.97,10.73,78.33],"110":[8.33,9.38,86.11],"111":[8.33,11.04,80.42],"112":[8.75,10.62,85.69],"113":[8.33,10.31,85.14],"114":[8.33,10.83,81.67],"115":[19.44,10.83,71.67],"116":[22.64,10.83,71.81],"117":[22.08,10.62,68.89],"118":[5.56,10.73,88.89],"119":[8.33,10.52,85.0],"122":[5.56,10.94,88.89],"124":[5.56,11.04,88.89],"125":[5.56,10.94,88.89],"126":[5.56,10.94,80.56],"128":[7.78,9.17,75.28],"129":[5.56,10.83,85.28],"133":[9.17,10.94,80.83],"134":[5.56,10.73,88.89],"135":[5.56,10.62,80.28],"136":[7.08,10.83,85.83],"137":[7.22,10.62,79.03],"138":[8.33,10.83,86.11],"139":[8.33,10.94,77.92],"140":[8.33,11.56,75.28],"142":[5.56,10.42,86.94],"143":[5.56,10.52,87.22],"144":[5.56,9.9,84.86],"145":[8.33,10.21,80.97],"146":[5.56,10.21,87.08],"147":[8.33,9.38,83.06],"148":[22.08,9.27,72.36],"150":[5.56,9.58,80.56],"151":[5.56,9.17,80.28],"153":[18.75,9.27,75.69],"155":[8.33,10.0,82.5],"157":[5.56,9.17,86.53],"159":[19.03,9.17,71.94],"160":[19.72,11.15,68.61],"161":[5.56,12.19,85.0],"162":[5.56,12.4,77.08],"163":[8.33,11.67,76.67],"164":[8.33,12.08,73.75],"165":[6.39,12.5,76.39],"166":[20.69,12.08,70.0],"167":[16.25,11.88,77.22],"168":[9.86,12.08,76.11],"169":[15.97,11.98,78.47],"170":[8.33,12.08,83.19],"171":[14.58,11.77,70.42],"172":[8.33,11.77,73.89],"173":[20.56,11.98,63.61],"174":[5.56,11.56,83.33],"175":[19.03,12.08,75.42],"176":[14.31,11.56,72.92],"177":[7.92,11.56,77.36],"178":[7.5,11.56,80.56],"179":[5.56,11.88,88.89],"180":[5.56,11.15,88.89],"181":[24.31,14.27,61.94],"182":[20.69,14.37,64.44],"183":[16.67,14.17,72.36],"184":[8.33,14.27,79.86],"185":[16.39,13.75,71.67],"186":[17.22,14.17,69.17],"187":[14.72,14.06,76.81],"188":[17.08,14.17,75.0],"189":[22.64,13.96,64.31],"190":[5.56,13.96,85.42],"191":[14.44,14.06,77.5],"192":[25.56,13.96,67.22],"193":[8.33,14.27,86.11],"194":[24.72,14.17,60.69],"195":[8.33,13.85,79.86],"196":[26.11,14.17,65.69],"197":[11.25,13.75,78.75],"198":[8.89,13.54,81.39],"199":[8.33,14.37,84.17],"200":[8.33,13.96,86.11],"201":[8.33,8.75,86.11],"202":[23.06,8.75,71.39],"120":[8.33,8.75,86.11],"121":[8.33,8.75,86.11],"123":[8.33,8.75,86.11],"127":[8.33,8.75,86.11],"130":[8.33,8.75,86.11],"131":[8.33,8.75,86.11],"132":[8.33,8.75,86.11],"141":[8.33,8.96,82.08],"149":[8.33,8.75,79.44],"152":[8.33,8.75,80.42],"154":[8.33,8.96,86.11],"156":[18.89,9.06,71.39],"158":[14.17,9.06,70.42]};
 /* vues complètes (côté droit, gauche, face, dos) des pilotes et de leur moto */
-const VIEWN = new Set([]);
+const VIEWN = new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202]);
 const views4 = n => VIEWN.has(n) ? { r: `img/v/${pad(n)}_r.webp`, l: `img/v/${pad(n)}_l.webp`, f: `img/v/${pad(n)}_f.webp`, b: `img/v/${pad(n)}_b.webp` } : null;
 const sideImg = n => VIEWN.has(n) ? `img/v/${pad(n)}_r.webp` : `img/s/${pad(n)}.webp`;
 const popHTML = n => !isHom(n) && POP[n] ? `<img class="pop" src="img/s/${pad(n)}.webp" alt="" style="left:${POP[n][0]}%;top:${POP[n][1]}%;width:${POP[n][2]}%" draggable="false">` : '';
@@ -347,9 +347,9 @@ function profModal(p) {
   const mine = !p; st.prof = st.prof || {};
   const m = document.createElement('div'); m.className = 'modal';
   const draw = () => {
-    const P = mine ? Object.assign({ nom: (MP.me && MP.me.nom) || (fbUser && fbUser.displayName || 'Moi').split(' ')[0] }, myStats()) : p;
+    const P = mine ? Object.assign({ nom: st.pseudo || (MP.me && MP.me.nom) || (fbUser && fbUser.displayName || 'Moi').split(' ')[0] }, myStats()) : p;
     const ba = +P.ba || 0, col = ba ? CLANS[ba].c : '#f2b632', vit = (P.vit || []).map(x => nk(x)).filter(n => mine ? owned(n) : true).slice(0, 3);
-    m.innerHTML = `<div class="box profbox" style="grid-template-columns:1fr;max-width:560px"><div class="pban" style="--c:${col}"><img src="img/m${ba}.webp" alt=""><div><small>${esc(P.ti || 'Pilote du club')}</small><b>${esc(P.nom || 'Pilote')}</b></div><span class="plv2">Niv. ${P.niv || 1}</span></div>
+    m.innerHTML = `<div class="box profbox" style="grid-template-columns:1fr;max-width:560px"><div class="pban" style="--c:${col}"><img src="img/m${ba}.webp" alt=""><div><small>${esc(P.ti || 'Pilote du club')}</small><b>${esc(P.nom || 'Pilote')}${mine ? ' <button class="chip pseb" id="pfNom" aria-label="Changer de pseudo">✎ Pseudo</button>' : ''}</b></div><span class="plv2">Niv. ${P.niv || 1}</span></div>
       <div class="pst"><span><b>${P.w || 0}</b> victoires</span><span><b>${P.col || 0}</b>/${TOTAL} cartes</span><span><b>${P.dw || 0}</b> défis gagnés</span></div>
       <h3 class="admt">Vitrine</h3><div class="vit">${[0, 1, 2].map(i => { const n = vit[i]; return n !== undefined ? `<button class="vc ${isFoil(n) ? 'fo' : ''}" data-vi="${i}"><img src="${img(n, 1)}" alt="${esc(cardOf(n).name)}">${foilHTML(n)}</button>` : `<button class="vc empty" data-vi="${i}" ${mine ? '' : 'disabled'}>${mine ? '+ Ajouter' : '—'}</button>`; }).join('')}</div>
       ${mine ? `<h3 class="admt">Titre</h3><div class="tis">${titles().map(([t, ok]) => `<button class="chip ${myTitle() === t ? 'on' : ''}" data-ti="${esc(t)}" ${ok ? '' : 'disabled title="À débloquer"'}>${ok ? '' : '🔒 '}${esc(t)}</button>`).join('')}</div>
@@ -359,9 +359,41 @@ function profModal(p) {
     m.querySelectorAll('[data-ti]').forEach(b => b.onclick = () => { st.prof.ti = b.dataset.ti; save(); statPush(true); sfx('flip'); draw(); });
     m.querySelectorAll('[data-ba]').forEach(b => b.onclick = () => { st.prof.ba = +b.dataset.ba; save(); statPush(true); sfx('flip'); draw(); });
     const pc = $('#pfCol', m); if (pc) pc.onclick = () => colPeek(P.nom, P.own);
+    const pn = $('#pfNom', m); if (pn) pn.onclick = e => { e.stopPropagation(); pseudoModal(draw); };
   };
   draw(); document.body.appendChild(m);
   m.addEventListener('click', e => { if (e.target === m || e.target.id === 'cls') { m.remove(); if (mine && view === 'garage') keepY(viewGarage); } });
+}
+/* ---------- pseudo du joueur ---------- */
+const PSBAN = ['connard', 'conasse', 'salope', 'pute', 'putain', 'enculé', 'encule', 'batard', 'bâtard', 'merde', 'nique', 'niquer', 'fdp', 'ntm', 'pd', 'pédé', 'pede', 'tapette', 'bite', 'couille', 'chatte', 'nazi', 'hitler', 'negro', 'nègre', 'negre', 'bougnoule', 'youpin', 'fuck', 'shit', 'bitch', 'dick', 'cunt', 'admin', 'moderateur', 'modérateur', 'biker dogz'];
+function pseudoCheck(v) {
+  v = String(v || '').replace(/\s+/g, ' ').trim();
+  if (v.length < 3) return [null, '3 caractères minimum'];
+  if (v.length > 16) return [null, '16 caractères maximum'];
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ0-9 _\-.]+$/.test(v)) return [null, 'Lettres, chiffres, espace, tiret, point ou _ seulement'];
+  const low = v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[0@]/g, 'o').replace(/[1!]/g, 'i').replace(/3/g, 'e').replace(/[^a-z ]/g, '');
+  if (PSBAN.some(w => { const x = w.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return x.length <= 3 ? low.split(' ').includes(x) : low.replace(/ /g, '').includes(x.replace(/ /g, '')); })) return [null, 'Ce pseudo n\'est pas autorisé'];
+  return [v, ''];
+}
+const pseudoKey = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ /g, '_').replace(/[^a-z0-9_.-]/g, '').slice(0, 16);
+function pseudoModal(after) {
+  const m = document.createElement('div'); m.className = 'modal'; const cur = st.pseudo || (MP.me && MP.me.nom) || '';
+  m.innerHTML = `<div class="box" style="grid-template-columns:1fr;max-width:420px"><div class="info"><h2>✎ Ton pseudo</h2><p class="note">C'est le nom que verront tes amis : classements, défis, échanges, tournois. 3 à 16 caractères.</p>
+    <input id="psIn" maxlength="16" value="${esc(cur)}" autocomplete="off" style="width:100%;font-size:18px;padding:10px 12px;border-radius:10px;border:1px solid #6b5a2a;background:#120e09;color:#fff">
+    <p class="note" id="psErr" style="color:#ff8a8a;min-height:1.2em"></p>
+    <div class="acts"><button class="btn" id="psOk">Enregistrer</button><button class="btn ghost" id="psX">Annuler</button></div></div></div>`;
+  document.body.appendChild(m); const inp = $('#psIn', m); setTimeout(() => inp.focus(), 50);
+  const close = () => m.remove(); $('#psX', m).onclick = close; m.addEventListener('click', e => { if (e.target === m) close(); });
+  inp.oninput = () => { $('#psErr', m).textContent = inp.value.trim().length >= 3 ? pseudoCheck(inp.value)[1] : ''; };
+  $('#psOk', m).onclick = async () => { const [v, err] = pseudoCheck(inp.value); if (!v) { $('#psErr', m).textContent = err; return; }
+    if (MPON() && fbUser && window.BDMP.claimPseudo) { const ok = $('#psOk', m); ok.disabled = true; ok.textContent = 'Vérification…';
+      const r = await window.BDMP.claimPseudo(fbUser, pseudoKey(v), st.pseudoK || null); ok.disabled = false; ok.textContent = 'Enregistrer';
+      if (r === 'taken') { $('#psErr', m).textContent = 'Ce pseudo est déjà pris par un autre joueur'; return; }
+      if (r === 'net') { $('#psErr', m).textContent = 'Vérification impossible (réseau ?). Réessaie.'; return; }
+      st.pseudoK = r === 'ok' ? pseudoKey(v) : null; }
+    st.pseudo = v; save(); if (MP.me) MP.me.nom = v;
+    if (MPON() && fbUser) { try { await window.BDMP.stats(fbUser, { nom: v }); } catch (e) { toast('Pseudo enregistré ici ; il sera envoyé à tes amis à la prochaine connexion'); } }
+    sfx('flip'); toast(`Ton pseudo : ${v}`); close(); if (after) after(); };
 }
 function pickVit(i, after) {
   const ids = ownedSet().map(nk).sort((a, b) => rk(b) - rk(a)); const m = document.createElement('div'); m.className = 'modal';
@@ -480,6 +512,15 @@ function trProcess() {
   if (!document.querySelector('.modal,#arena,.scene')) { if (view === 'echanges') keepY(viewTrades); else if (view === 'garage' && ch) keepY(viewGarage); }
 }
 const TRS = { f: null, prof: null, want: null, give: null, busy: false };
+/* échanges : la carte s'affiche en grand avant d'être choisie */
+function trZoom(n, label, on, pick) {
+  const c = byId[n]; const m = document.createElement('div'); m.className = 'modal trz';
+  m.innerHTML = `<div class="trzb"><img src="${img(n, 1)}" alt="${esc(c.name)}"><div class="trzi"><b>${esc(c.name)}</b><small style="color:${RCOL[c.rar]}">${esc(c.rar)} · ${c.cl ? 'Clan ' + pad(c.cl) + ' ' + esc(CLANS[c.cl].nm) : ''}</small><small>P${c.P} · V${c.V} · D${c.D} · I${c.I} · M${c.M}</small><small>${esc(c.moto || '')}</small></div>
+    <div class="acts" style="justify-content:center"><button class="btn ${on ? 'ghost' : ''}" id="tzOk">${on ? '✓ Déjà choisie' : label}</button><button class="btn ghost" id="tzX">Retour</button></div></div>`;
+  document.body.appendChild(m); sfx('tap');
+  const close = () => m.remove(); m.addEventListener('click', e => { if (e.target === m) close(); }); $('#tzX', m).onclick = close;
+  $('#tzOk', m).onclick = () => { close(); if (!on) { sfx('flip'); pick(); } };
+}
 const tcard = (n, attr, on, extra = '') => `<button class="tcd ${on ? 'on' : ''}" ${attr} style="--rc:${RCOL[byId[n].rar]}" aria-label="${esc(byId[n].name)}"><img loading="lazy" src="${img(n)}" alt="">${extra}</button>`;
 function viewTrades() {
   const me = fbUser.uid, L = TR.list;
@@ -507,8 +548,8 @@ function viewTrades() {
   const M = $('#main');
   M.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => { TRS.f = b.dataset.f; TRS.prof = null; TRS.want = TRS.give = null; keepY(viewTrades);
     try { const r = await window.BDMP.profiles([TRS.f]); TRS.prof = r[0] || { dbl: [] }; } catch (e) { TRS.prof = { dbl: [] }; } if (view === 'echanges') keepY(viewTrades); });
-  M.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { TRS.want = +b.dataset.w; keepY(viewTrades); });
-  M.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { TRS.give = +b.dataset.g; keepY(viewTrades); });
+  M.querySelectorAll('[data-w]').forEach(b => b.onclick = () => trZoom(+b.dataset.w, 'Je la veux', TRS.want === +b.dataset.w, () => { TRS.want = +b.dataset.w; keepY(viewTrades); }));
+  M.querySelectorAll('[data-g]').forEach(b => b.onclick = () => trZoom(+b.dataset.g, 'Je la donne', TRS.give === +b.dataset.g, () => { TRS.give = +b.dataset.g; keepY(viewTrades); }));
   const go = $('#tGo'); if (go) go.onclick = async () => {
     const g = TRS.give, w = TRS.want, f = TRS.f; if (!isTradable(g) || !isTradable(w) || owned(g) < 1) return;
     TRS.busy = true; st.coll[g] = owned(g) - 1; if (st.coll[g] <= 0) delete st.coll[g]; save();
@@ -603,8 +644,9 @@ function admModal(p) {
 }
 async function mpInit() {
   if (!MPON() || MP.unsub) return;
-  try { MP.me = await window.BDMP.profile(fbUser, lvlOf(st.xp)); } catch (e) { MP.err = 'Le mode multijoueur n\'est pas disponible pour l\'instant.'; return; }
+  try { MP.me = await window.BDMP.profile(fbUser, lvlOf(st.xp), st.pseudo); } catch (e) { MP.err = 'Le mode multijoueur n\'est pas disponible pour l\'instant.'; return; }
   trInit(); tourInit(); statPush(true);
+  if (st.pseudo && !st.pseudoK && window.BDMP.claimPseudo) window.BDMP.claimPseudo(fbUser, pseudoKey(st.pseudo), null).then(r => { if (r === 'ok') { st.pseudoK = pseudoKey(st.pseudo); save(); } else if (r === 'taken') toast('Ton pseudo est déjà pris par un autre joueur : choisis-en un autre dans ton profil'); }).catch(() => {});
   MP.unsub = window.BDMP.listen(fbUser, list => {
     MP.defis = list.sort((x, y) => (y.cree || 0) - (x.cree || 0));
     st.amis = st.amis || {};
@@ -620,7 +662,7 @@ function amiPanel() {
   const amis = Object.entries(st.amis || {});
   const byS = s => MP.defis.filter(d => dState(d) === s);
   const play = byS('play'), see = byS('see'), wait = byS('wait'), done = byS('done').slice(0, 5);
-  const row = (d, btn) => `<div class="drow"><span class="dav">${esc(oppName(d)[0] || '?')}</span><div><b>${esc(oppName(d))}</b><small>${new Date(d.cree).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></div>${btn}</div>`;
+  const row = (d, btn) => `<div class="drow"><span class="dav">${esc(oppName(d)[0] || '?')}</span><div><b>${esc(oppName(d))}</b><small>${d.mode === 'draft' ? '🎴 Draft · ' : d.mode === 'drag' ? '🏁 Drag · ' : ''}${new Date(d.cree).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small></div>${btn}</div>`;
   const res = d => { const r = (st.mpres || {})[d.id], x = d['x' + oppSide(d)]; return (x ? `<span class="rxb" title="Réaction de ${esc(oppName(d))}">${esc(x)}</span>` : '') + (r ? `<span class="chip ${r === 'w' ? 'good' : 'bad'}">${r === 'w' ? 'Gagné' : 'Perdu'}</span>` : ''); };
   return `<div class="bpanel amip" id="amiP">
     <div class="mycode"><div><small>Ton code ami</small><b>${esc(MP.me.code)}</b></div><button class="btn ghost" id="cpCode">${navigator.share ? 'Partager' : 'Copier'}</button></div>
@@ -632,7 +674,7 @@ function amiPanel() {
       return `<div class="drow"><span class="dav">🏆</span><div><b>${esc(t.nom)}</b><small>${t.size} joueurs · ${ch ? `Vainqueur : ${esc(tourName(t, ch))}` : my ? 'À toi de jouer !' : 'En cours'}${t.mode === 'pilot' ? ' · 🏁 Pilote' : ''}</small></div><button class="btn ${my ? 'red' : 'ghost'} sm" data-tv="${t.id}">Voir</button></div>`; }).join('')}
     <button class="btn ghost" id="tNew" style="width:100%;margin:6px 0 4px">🏆 Créer un tournoi</button>
     <div class="dsec">Mes amis</div>
-    ${amis.length ? amis.map(([u, f]) => `<div class="drow"><span class="dav">${esc((f.nom || '?')[0])}</span><div><b>${esc(f.nom)}</b><small>${f.w || 0} V · ${f.l || 0} D</small></div><button class="btn ghost" data-dc="${u}">Défier</button></div>`).join('') : '<p class="note">Ajoute un ami avec son code pour le défier. Envoie-lui ton code pour qu\'il t\'ajoute aussi.</p>'}
+    ${amis.length ? amis.map(([u, f]) => `<div class="drow"><span class="dav">${esc((f.nom || '?')[0])}</span><div><b>${esc(f.nom)}</b><small>${f.w || 0} V · ${f.l || 0} D</small></div><span class="dbtns"><button class="btn ghost sm" data-dc="${u}">Défier</button><button class="btn ghost sm" data-dd="${u}">🎴 Draft</button></span></div>`).join('') : '<p class="note">Ajoute un ami avec son code pour le défier. Envoie-lui ton code pour qu\'il t\'ajoute aussi.</p>'}
     ${done.length ? `<div class="dsec">Derniers défis</div>${done.map(d => row(d, `${res(d)}<button class="btn ghost sm" data-ds="${d.id}">Revoir</button>`)).join('')}` : ''}
     <p class="note">Chacun place ses pilotes quand il veut, sans voir le placement de l'autre. La course se joue dès que les deux ont validé.</p>
   </div>`;
@@ -653,7 +695,13 @@ function bindAmi(M, teamOk) {
       defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false, mode }); }
     catch (e) { toast('Impossible de lancer le défi (réseau ?)'); b.disabled = false; }
   });
-  M.querySelectorAll('[data-dp]').forEach(b => b.onclick = () => { if (!teamOk) { toast('Complète d\'abord ton équipe de 5 pilotes plus bas'); return; } const d = MP.defis.find(x => x.id === b.dataset.dp); if (d) defiPlace(d); });
+  M.querySelectorAll('[data-dd]').forEach(b => b.onclick = async () => {
+    const u = b.dataset.dd, f = st.amis[u]; b.disabled = true;
+    try { const ev = shuffleIds(RACE.EVENTS.map(e => e.id)).slice(0, 5); const id = await window.BDMP.create(fbUser, MP.me, { uid: u, nom: f.nom }, ev, 'draft');
+      defiPlace({ id, a: fbUser.uid, b: u, an: MP.me.nom, bn: f.nom, ev, fa: false, fb: false, mode: 'draft' }); }
+    catch (e) { toast('Impossible de lancer le Draft (réseau ?)'); } b.disabled = false;
+  });
+  M.querySelectorAll('[data-dp]').forEach(b => b.onclick = () => { const dd = MP.defis.find(x => x.id === b.dataset.dp); if (dd && dd.mode === 'draft') return defiPlace(dd); if (!teamOk) { toast('Complète d\'abord ton équipe de 5 pilotes plus bas'); return; } const d = MP.defis.find(x => x.id === b.dataset.dp); if (d) defiPlace(d); });
   M.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { const d = MP.defis.find(x => x.id === b.dataset.ds); if (d) defiWatch(d); });
 }
 const shuffleIds = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -668,9 +716,32 @@ function mpArena(title, d) {
   $('#quit').onclick = () => { ar.remove(); MT = null; route('combat'); };
   return ar;
 }
-function defiPlace(d) {
+/* Draft entre amis : chacun pioche dans ses propres tirages, avec la même suite de raretés (tirée du défi) */
+function draftPicks(d) {
+  return new Promise(done => {
+    let h = 7; for (const ch of String(d.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const rr = mulberry(h);
+    const W = [['Commune', 30], ['Rare', 35], ['Épique', 22], ['Ultra Rare', 10], ['Légendaire', 3]];
+    const sched = Array.from({ length: 5 }, () => { let x = rr() * 100; for (const [r, w] of W) { if ((x -= w) < 0) return r; } return 'Rare'; });
+    let leg = 0; for (let i = 0; i < 5; i++) if (sched[i] === 'Légendaire' && leg++) sched[i] = 'Ultra Rare';
+    const team = []; let round = 0, offer = [];
+    const m = document.createElement('div'); m.className = 'modal draft';
+    const deal = () => { const L = CARDS.filter(c => c.n >= 1 && c.n <= 200 && c.rar === sched[round] && !team.includes(c.n)); offer = shuffleIds(L.map(c => c.n)).slice(0, 3); };
+    const draw = () => {
+      m.innerHTML = `<div class="box pbox" style="grid-template-columns:1fr"><div class="info"><h2>🎴 Draft contre ${esc(oppName(d))} · pioche ${round + 1}/5</h2><div class="sub">Choisis 1 pilote parmi 3. Tout le monde roule en ★1. ${esc(oppName(d))} pioche dans ses propres tirages, avec les mêmes raretés que toi.</div>
+        <div class="dteam">${[0, 1, 2, 3, 4].map(i => team[i] !== undefined ? `<img src="${img(team[i])}" alt="">` : `<span style="--rc:${RCOL[sched[i]]}"></span>`).join('')}</div>
+        <div class="doffer">${offer.map(n => `<button data-d="${n}"><img src="${img(n, 1)}" alt=""><b>${esc(byId[n].name)}</b><small style="color:${RCOL[byId[n].rar]}">${byId[n].rar}</small><small>P${byId[n].P} V${byId[n].V} D${byId[n].D} I${byId[n].I} M${byId[n].M}</small></button>`).join('')}</div>
+        <div class="acts" style="justify-content:center"><button class="btn ghost" id="drX">Plus tard</button></div></div></div>`;
+      $('#drX', m).onclick = () => { m.remove(); done(null); };
+      m.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { team.push(+b.dataset.d); sfx('flip'); round++;
+        if (round < 5) { deal(); draw(); return; } m.remove(); done(team); });
+    };
+    deal(); draw(); document.body.appendChild(m);
+  });
+}
+function defiPlace(d, picks) {
+  if (d.mode === 'draft' && !picks) { draftPicks(d).then(p => { if (p) defiPlace(d, p); }); return; }
   MCTX = { kind: 'amiPlace', d }; mSel = null; TU = null;
-  MT = { evs: d.ev.map(evOf), mine: rsel.map(rcard), opp: [], hidden: true, slot: [null, null, null, null, null], res: [], ready() { return this.slot.every(x => x !== null); } };
+  MT = { evs: d.ev.map(evOf), mine: picks ? picks.map(n => RACE.racer(byId[n], [])) : rsel.map(rcard), opp: [], hidden: true, slot: [null, null, null, null, null], res: [], ready() { return this.slot.every(x => x !== null); } };
   mpArena('Défi secret', d);
   $('#goB').textContent = 'Valider mon placement';
   $('#goB').onclick = async () => {
@@ -679,7 +750,7 @@ function defiPlace(d) {
     let ch = null; if (d.mode === 'pilot') { ch = await chauffe(MT.slot.map(k => MT.mine[k]), MT.evs); if (!ch) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return; } }
     if (d.mode === 'drag') { let gh = null; try { const pl = await window.BDMP.places(d); const o = mySide(d) === 'a' ? pl.chb : pl.cha; if (o && o.length === 5) gh = o; } catch (e) {}
       ch = await dragSolo(MT.slot.map(k => MT.mine[k]), MT.evs, gh); }
-    try { await window.BDMP.place(fbUser, d, team, ch); st.teams.race = rsel.slice(); save(); }
+    try { await window.BDMP.place(fbUser, d, team, ch); if (!picks) { st.teams.race = rsel.slice(); save(); } }
     catch (e) { gb.disabled = false; gb.textContent = 'Valider mon placement'; return toast('Envoi impossible (réseau ?)'); }
     const other = d['f' + oppSide(d)];
     if (other) { $('#arena').remove(); MT = null; defiWatch(Object.assign({}, d, { ['f' + mySide(d)]: true })); }
@@ -804,10 +875,32 @@ function gxTeam() {
   const o = (st.garOrder || []).filter(n => t.includes(n));
   return o.concat(t.filter(n => !o.includes(n))).slice(0, 5);
 }
+/* les 3 pilotes exposés dans le garage : choisis librement dans toute la collection */
+function gx3() { const g = (st.gar3 || []).map(nk).filter(gxRiderOk); const t = gxTeam(); for (const n of t) { if (g.length >= 3) break; if (!g.includes(n)) g.push(n); } return g.slice(0, 3); }
+const RORD = ['Ultime', 'Légendaire', 'Ultra Rare', 'Épique', 'Rare', 'Commune'];
+function gxPickModal(slot0) {
+  const cur = gx3(); let sel = cur.slice(), slot = slot0 == null ? 0 : slot0;
+  const all = ownedSet().map(nk).filter(gxRiderOk);
+  const m = document.createElement('div'); m.className = 'modal gpick'; m.setAttribute('role', 'dialog');
+  const draw = () => {
+    m.innerHTML = `<div class="box"><h2>🏍️ Mes 3 pilotes du garage</h2><p class="note">Touche un plateau, puis la carte à y installer. Ils sont seulement exposés : ton équipe de course ne change pas.</p>
+      <div class="gpk3">${[0, 1, 2].map(i => { const n = sel[i]; return `<button class="gpks ${slot === i ? 'on' : ''}" data-s="${i}">${n !== undefined ? `<img src="${img(n, 1)}" alt=""><b>${esc(cardOf(n).name)}</b>` : '<span>+</span><b>Vide</b>'}<em>Plateau ${i + 1}</em></button>`; }).join('')}</div>
+      <div class="gpkl">${RORD.map(r => { const L = all.filter(n => cardOf(n).rar === r).sort((a, b) => a - b); if (!L.length) return '';
+        return `<h3 style="color:${RCOL[r]}">${r} <small>${L.length}</small></h3><div class="gpkg">${L.map(n => `<button class="gpkc ${sel.includes(n) ? 'in' : ''}" data-n="${n}" style="--rc:${RCOL[r]}"><img loading="lazy" src="${img(n)}" alt=""><small>${esc(cardOf(n).name)}</small>${sel.includes(n) ? `<i>${sel.indexOf(n) + 1}</i>` : ''}</button>`).join('')}</div>`; }).join('')}</div>
+      <div class="acts" style="justify-content:center"><button class="btn" id="gpOk">Valider</button><button class="btn ghost" id="gpX">Annuler</button></div></div>`;
+    m.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { slot = +b.dataset.s; sfx('tap'); keep(); });
+    m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const n = nk(b.dataset.n), j = sel.indexOf(n);
+      if (j >= 0 && j !== slot) { sel[j] = sel[slot]; } sel[slot] = n; sel = sel.filter(x => x !== undefined); if (sel.length < 3 && slot >= sel.length) slot = sel.length; else slot = Math.min(2, (slot + 1) % 3); sfx('flip'); keep(); });
+    $('#gpX', m).onclick = () => m.remove();
+    $('#gpOk', m).onclick = () => { st.gar3 = sel.slice(0, 3); save(); m.remove(); toast('Garage mis à jour'); const gx = $('#gx'); if (gx) { const tmp = document.createElement('div'); tmp.innerHTML = gxHTML(lvlOf(st.xp)); gx.replaceWith(tmp.firstElementChild); gxInit(); } };
+  };
+  const keep = () => { const l = m.querySelector('.gpkl'), y = l ? l.scrollTop : 0; draw(); const l2 = m.querySelector('.gpkl'); if (l2) l2.scrollTop = y; };
+  draw(); document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m) m.remove(); });
+}
 function gxNext(lv) { return lv < 5 ? 'Niv. 5 : lampe d\'atelier' : lv < 10 ? 'Niv. 10 : néon' : lv < 15 ? 'Niv. 15 : trophées' : lv < 20 ? 'Niv. 20 : moto de collection' : lv < 30 ? 'Niv. 30 : tapis rouge' : 'Garage complet'; }
 const gxCup = s => `<svg viewBox="0 0 40 50" style="height:${s}%"><defs><linearGradient id="gxg" x1="0" x2="1"><stop offset="0" stop-color="#8a5a10"/><stop offset=".45" stop-color="#ffe9a0"/><stop offset="1" stop-color="#a86a0c"/></linearGradient></defs><path d="M8 4h24v10c0 9-5 15-12 15S8 23 8 14z" fill="url(#gxg)"/><path d="M8 8H3c0 6 3 9 6 9M32 8h5c0 6-3 9-6 9" fill="none" stroke="url(#gxg)" stroke-width="2.4"/><rect x="17" y="29" width="6" height="8" fill="url(#gxg)"/><rect x="10" y="37" width="20" height="5" rx="1" fill="url(#gxg)"/><rect x="7" y="42" width="26" height="6" rx="1.5" fill="#2a1d0c"/></svg>`;
 function gxHTML(lv) {
-  const T = gxHour(), D = (window.PLUS && PLUS.deco()) || {}, team = gxTeam(), on3 = team.slice(0, 3), subs = team.slice(3, 5);
+  const T = gxHour(), D = (window.PLUS && PLUS.deco()) || {}, on3 = gx3(), subs = [];
   const posters = ((window.PLUS && PLUS.posters()) || ownedSet().map(nk).filter(n => n <= 200 || n === QUEEN).sort((a, b) => rk(b) - rk(a))).filter(n => !isHom(n)).slice(0, 3);
   const nc = D.neon || (lv >= 10 ? '#ff2e88' : null);
   const seen = st.honSeen || [];
@@ -832,7 +925,7 @@ function gxHTML(lv) {
     </div></div>
     <div class="gxcap"><b>${lab[0]} Ton garage · ${lab[1]}</b><span>${esc(gxNext(lv))}</span></div>
     <span class="gxhint" id="gxhint">⟷ glisse</span>
-    ${subs.length ? `<div class="gxsub"><small>Remplaçants</small>${subs.map(n => `<button data-sub="${n}" aria-label="Remplaçant ${esc(cardOf(n).name)}"><img src="${img(n)}" alt=""></button>`).join('')}</div>` : ''}
+    <div class="gxsub"><button class="chip gxch" id="gxCh">🏍️ Choisir mes 3 pilotes</button></div>
   </div>`;
 }
 function gxInit() {
@@ -853,7 +946,8 @@ function gxInit() {
   gx.querySelectorAll('[data-pl]').forEach(p => p.addEventListener('click', () => { if (GX.sel === null) return; const r = p.querySelector('.gxr'); if (!r) { gxSwap(GX.sel, null, +p.dataset.pl); } }));
   gx.querySelectorAll('[data-po]').forEach(b => b.onclick = () => { const v = b.dataset.po; if (v === '') { if (window.PLUS && PLUS.posterPick) PLUS.posterPick(); return; } sfx('tap'); cardModal(nk(v)); });
   gx.querySelectorAll('[data-hon]').forEach(b => b.onclick = () => { const h = b.dataset.hon; if (owned(h)) { sfx('tap'); cardModal(h); } else toast('Carte Hommage à découvrir : 1 chance sur 5 000 par booster'); });
-  gx.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { sfx('tap'); gxSwapModal(nk(b.dataset.sub)); });
+  const gch = $('#gxCh', gx); if (gch) gch.onclick = () => { sfx('tap'); gxPickModal(0); };
+  gx.querySelectorAll('[data-pl]').forEach(p => { if (!p.querySelector('.gxr')) p.addEventListener('click', () => gxPickModal(+p.dataset.pl)); });
   // nouvelles cartes Hommage : animation d'arrivée, une seule fois
   const nw = [...gx.querySelectorAll('.gxhf.new')];
   if (nw.length) { st.honSeen = (st.honSeen || []).concat(nw.map(b => b.dataset.hon)); save();
@@ -946,7 +1040,7 @@ function viewGarage() {
   const racer = ids.find(n => !isHom(n) && n <= 200) ?? 1;
   const p = packs(), lv = lvlOf(st.xp), xp = st.xp || 0, cur = 60 * (lv - 1) ** 2, nxt = 60 * lv ** 2;
   const xpPct = Math.round((xp - cur) / (nxt - cur) * 100);
-  const nm = WEB && fbUser && fbUser.displayName ? fbUser.displayName.split(' ')[0] : 'Pilote';
+  const nm = st.pseudo || (WEB && fbUser && fbUser.displayName ? fbUser.displayName.split(' ')[0] : 'Pilote');
   const D = daily(), mDone = D.ids.filter(id => D.got[id]).length;
   const games = st.stats.w + st.stats.l, wr = games ? Math.round(st.stats.w / games * 100) : 0;
   const nf = nextFreeIn();
@@ -998,7 +1092,6 @@ function viewGarage() {
       <div class="ap"><b>Apprendre à jouer</b><p class="note">Une course d'entraînement guidée pas à pas.${st.tuto ? '' : ' Termine-le pour gagner un booster.'}</p><button class="btn ${st.tuto ? 'ghost' : ''}" id="tutoB">${st.tuto ? 'Revoir le tutoriel' : 'Lancer le tutoriel'}</button></div>
       <div class="ap"><b>${WEB ? 'Mon compte' : 'Transférer ma progression'}</b>${WEB ? `<p class="note">${esc(fbUser && (fbUser.displayName || fbUser.email) || '')}${fbUser && fbUser.email ? ' · ' + esc(fbUser.email) : ''}<br>Progression enregistrée en ligne automatiquement.</p><div class="acts">${ISADM() ? '<button class="btn" id="admGo">🛠 Panneau admin</button> ' : ''}<button class="btn ghost" id="logout">Se déconnecter</button> <a class="btn ghost" href="installer.html">Installer sur un téléphone</a></div>` : `<p class="note">Pour passer à la nouvelle appli avec connexion Google, copie ce code et colle-le à ta première connexion.</p><div class="acts"><button class="btn ghost" id="xfer">Afficher mon code de transfert</button></div><div id="xferBox"></div>`}</div>
       <div class="ap"><b>Qualité graphique</b><p class="note">« Auto » choisit selon ton téléphone. Passe en « Économie » si les courses saccadent.</p><div class="seg gfxs">${[['auto', 'Auto'], ['haute', 'Haute'], ['eco', 'Économie']].map(([k, l]) => `<button data-gfx="${k}" aria-pressed="${(st.gfx || 'auto') === k}">${l}</button>`).join('')}</div></div>
-      <div class="ap"><b>Règles du jeu</b><p class="note">Le livret de règles v1 s'applique. Les capacités au texte ambigu suivent les interprétations validées : voir chaque carte dans la collection.</p>${WEB ? '' : '<p><a href="https://claude.ai/artifact/3zfbmRMVfqxYtaD71uLff4" style="color:var(--gold2)">Ouvrir le livret de règles</a></p>'}</div>
     </div>
     </div>
   </section>`;
@@ -1019,7 +1112,7 @@ function viewGarage() {
   if (WEB) $('#logout').onclick = () => window.BDFB.logout();
   else $('#xfer').onclick = () => { const c = xferCode(st); $('#xferBox').innerHTML = `<textarea readonly rows="4" style="width:100%;margin-top:10px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px;font:12px monospace">${c}</textarea><div class="acts"><button class="btn" id="xcopy">Copier le code</button></div>`; const ta = $('#xferBox textarea'); ta.onclick = () => ta.select(); $('#xcopy').onclick = async () => { try { await navigator.clipboard.writeText(c); toast('Code copié !'); } catch (e) { ta.select(); document.execCommand('copy'); toast('Code copié !'); } }; };
   const ag = $('#admGo'); if (ag) ag.onclick = () => route('admin');
-  $('#main').querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { st.gfx = b.dataset.gfx; save(); toast(st.gfx === 'eco' ? 'Économie : courses plus légères' : st.gfx === 'haute' ? 'Haute : tous les effets' : 'Auto : selon ton téléphone'); keepY(viewGarage); });
+  $('#main').querySelectorAll('[data-gfx]').forEach(b => b.onclick = () => { st.gfx = b.dataset.gfx; delete st.gfxAuto; save(); toast(st.gfx === 'eco' ? 'Économie : courses plus légères' : st.gfx === 'haute' ? 'Haute : tous les effets' : 'Auto : selon ton téléphone'); keepY(viewGarage); });
   requestAnimationFrame(() => $('#main').querySelectorAll('.gfl').forEach(c => c.style.strokeDashoffset = c.style.getPropertyValue('--off')));
   const c3 = $('#c3d');
   if (c3) {
@@ -1351,8 +1444,8 @@ function cardModal(n, tab) {
   const c = cardOf(n), o = owned(n);
   const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog');
   const ab = AB[c.n]; const isP = !isHom(n);
-  let wait = ''; if (isP && ab && !ab.passive) wait = ab.once ? '1 fois par combat' : ab.cd ? `1 fois tous les ${ab.cd + 1} tours` : `Recharge : ${waitFor(c.M)} tour${waitFor(c.M) > 1 ? 's' : ''} d'attente`;
-  if (isP && ab && ab.passive) wait = 'Déclenchement automatique';
+  let wait = ''; if (false && isP && ab && !ab.passive) wait = ab.once ? '1 fois par combat' : ab.cd ? `1 fois tous les ${ab.cd + 1} tours` : `Recharge : ${waitFor(c.M)} tour${waitFor(c.M) > 1 ? 's' : ''} d'attente`;
+  if (false) wait = '';
   const nums = isHom(n) ? homNums(n).slice().sort((a, b) => a - b) : [];
   const price = PRICE[c.rar];
   m.innerHTML = `<div class="box"><div class="zoom" id="zm" title="Touche pour retourner"><div class="flip"><img src="${o ? img(n, 1) : back(n)}" alt="${esc(c.name)}">${o ? popHTML(n) + foilHTML(n) : ''}<img class="bk" src="${back(n, nums[0])}" alt="Dos"></div></div>
@@ -1362,8 +1455,8 @@ function cardModal(n, tab) {
       ${o && isP ? `<div class="ctabs" role="tablist"><button role="tab" data-tab="card" aria-selected="${tab !== 'evo'}">Carte</button><button role="tab" data-tab="evo" aria-selected="${tab === 'evo'}">Évolution <span class="evbadge">Niv. ${lvOf(n)}</span>${upgCost(n) && owned(n) - 1 >= upgCost(n).d && st.points >= upgCost(n).p ? '<em class="dot"></em>' : ''}</button></div><div class="tabp" data-p="evo" ${tab === 'evo' ? '' : 'hidden'}>${upgradeHTML(n)}</div>` : ''}
       ${o ? `<div class="tabp" data-p="card" ${tab === 'evo' && isP ? 'hidden' : ''}>
       ${window.FICHES && FICHES[n] ? '<button class="btn fbtn" id="fiche">📜 Fiche Pilote &amp; moto</button>' : ''}
-      <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
-      ${RULINGS[c.n] !== undefined && isP ? `<div class="rule">${esc(RULINGS[c.n])}</div>` : ''}
+      <div class="abx"><b>${esc(c.ab)}</b><br>${esc(c.txt)}<div class="abr">En course : ${esc(RACE.abText(c))}</div>${wait ? `<br><small style="color:var(--mute)">${wait}</small>` : ''}</div>
+      
       ${isP && SELF_NEXT.has(c.n) ? '<div class="rule">Interprétation : ce bonus que le pilote se donne compte à partir de son prochain tour.</div>' : ''}
       <p class="note">${isHom(n) && n !== 'H' ? 'Véhicule' : 'Moto'} : ${esc(c.moto)} · ${esc(c.col)} · ${esc(c.sign)}</p>
       <p class="note">Exemplaires : <b>${o}</b>${nums.length ? ` · numéro${nums.length > 1 ? 's' : ''} ${nums.map(x => x + '/10').join(', ')}` : ''}</p>${o > 1 && DUST[c.rar] && isP ? '<p class="note">Garde tes doublons si tu veux faire évoluer cette carte : chaque niveau en consomme.</p>' : ''}</div>`
@@ -1776,7 +1869,7 @@ engineTick = (ua, ub) => { if (!ENGV) return; try {
     const g = u * 5.2, x = 0.3 + 0.68 * (g - Math.floor(g)); engSet(v, Math.min(1, x), 1); } } catch (e) {} };
 engineStop = () => { if (!ENGV) return; const V = ENGV; ENGV = null; try { const t = AC.currentTime; for (const v of [V.a, V.b]) { v.out.gain.setTargetAtTime(0, t, 0.15); setTimeout(() => { v.nodes.forEach(n => { try { n.stop(); } catch (e) {} }); v.out.disconnect(); }, 900); } } catch (e) {} };
 /* qualité graphique */
-window.BDGFX = () => { const q = (st && st.gfx) || 'auto'; if (q !== 'auto') return q; const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4; return mem >= 4 && cores >= 6 ? 'haute' : 'eco'; };
+window.BDGFX = () => { const q = (st && st.gfx) || 'auto'; if (q !== 'auto') return q; if (st && st.gfxAuto) return st.gfxAuto; const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4; return mem >= 4 && cores >= 6 ? 'haute' : 'eco'; };
 async function runMatch() {
   if (!MT || !MT.ready() || MT.res.length) return;
   coachOff(); mSel = null;
@@ -1790,14 +1883,24 @@ async function runMatch() {
   MT.wins = res.filter(r => r.w === 0).length; MT.winner = MT.wins >= 3 ? 0 : 1;
   matchFinish();
 }
-function duel(r, i, sc) {
+/* la 3D (three.js, ~0,7 Mo) n'est chargée qu'au besoin, puis gardée en mémoire */
+let L3D = null;
+function load3D() {
+  if (window.R3D) return Promise.resolve(true); if (L3D) return L3D;
+  const one = src => new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  L3D = one('lib/three.min.js').then(() => one('lib/post.js').catch(() => {})).then(() => one('race3d.js')).then(() => true).catch(() => { L3D = null; return false; });
+  return L3D;
+}
+setTimeout(() => { const go = () => load3D(); if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else go(); }, 4000);
+async function duel(r, i, sc) {
+  if (!(r.ev && r.ev.drag)) await load3D();
   if (r.ev && r.ev.drag) return duelDrag(r, i, sc);
-  return (R3D.ok() ? duel3d(r, i, sc) : duel2d(r, i, sc)).catch(() => duel2d(r, i, sc));
+  return (window.R3D && R3D.ok() ? duel3d(r, i, sc) : duel2d(r, i, sc)).catch(() => duel2d(r, i, sc));
 }
 function duelShell(r, i, sc, three) {
   const ev = r.ev, a = r.a, b = r.b;
   const d = document.createElement('div'); d.className = 'duel' + (three ? ' d3on' : ''); d.style.setProperty('--cc', b.c.cl ? CLANS[b.c.cl].c : 'var(--gold)');
-  const card = (x, side) => `<figure class="dc ${side}"><div class="dimg"><img src="${img(x.n, 1)}" alt="${esc(x.c.name)}">${x.lv > 1 ? `<span class="lvb">★${x.lv}</span>` : ''}</div><figcaption><b>${esc(x.c.name)}</b><span>Perf. ${Math.round(RACE.perf(x, ev))}</span></figcaption><div class="dt">0,00 s</div></figure>`;
+  const card = (x, side) => `<figure class="dc ${side}"><div class="dimg"><img src="${img(x.n, 1)}" alt="${esc(x.c.name)}">${x.lv > 1 ? `<span class="lvb">★${x.lv}</span>` : ''}</div><figcaption><b>${esc(x.c.name)}</b><span>Perf. ${Math.round(RACE.perf(x, ev))}</span><span class="dab">${RACE.FAMS[RACE.abFam(x.c)].ic} ${RACE.FAMS[RACE.abFam(x.c)].nm}</span></figcaption><div class="dt">0,00 s</div></figure>`;
   const top = `<div class="dtop"><small>Épreuve ${i + 1} / 5</small><b>${esc(ev.nm)}</b><div class="sfs">${ev.ic.map(SCENES.icon).join('')}</div><small class="w">${wTxt(ev)}</small></div>`;
   d.innerHTML = three ? `<div class="d3v" id="d3v">${top}<div class="d3mini">${SCENES.outline(ev.pth)}<span class="dot dme"></span><span class="dot dop"></span></div></div>
       <div class="dcards">${card(a, 'me')}<div class="vs">VS</div>${card(b, 'op')}</div><div class="dres" id="dres"></div>
@@ -1822,6 +1925,18 @@ function duelEnd(d, r, i, sc, cleanup) {
   });
 }
 const miniPlace = (d, f) => { const path = d.querySelector('.tr-fg'); if (!path) return; const L = path.getTotalLength(); d.querySelectorAll('.dot').forEach((el, k) => { const p = path.getPointAtLength(L * f[k]); el.style.left = (p.x / 200 * 100) + '%'; el.style.top = (p.y / 80 * 100) + '%'; }); };
+/* capacités en course : déclenchements automatiques pendant la manche */
+function abOn() { return !(MCTX && MCTX.kind === 'ami'); }
+function abSt() { if (!MT) return RACE.abState(); return MT.abSt || (MT.abSt = RACE.abState()); }
+function abShow(host, r, o) {
+  if (!host || (!o.lbl && !o.s)) return; const R = [r.a, r.b], src = o.src == null ? o.k : o.src, side = src < 0 ? o.k : src, x = R[side];
+  const head = src < 0 ? '🐺 MEUTE' : `${RACE.FAMS[RACE.abFam(x.c)].ic} ${esc(x.c.ab)}`;
+  const who = o.k === 0 ? 'toi' : esc(R[o.k].c.name);
+  const v = o.s ? `<em>${who} ${o.s > 0 ? '−' : '+'}${Math.abs(o.s).toFixed(2).replace('.', ',')} s</em>` : '';
+  const el = document.createElement('div'); el.className = 'abfl ' + (side === 0 ? 'me' : 'op') + (o.s < 0 ? ' neg' : '');
+  el.innerHTML = `<small>${side === 0 ? 'Ton pilote · ' + esc(x.c.name) : esc(x.c.name)}</small><b>${head}</b><span>${esc(o.lbl)}${v}</span>`;
+  host.appendChild(el); setTimeout(() => el.classList.add('out'), 1700); setTimeout(() => el.remove(), 2100);
+}
 async function duel3d(r, i, sc) {
   const d = duelShell(r, i, sc, true); sfx('rev'); engineStart(r);
   const view = d.querySelector('#d3v'); const R = new R3D.Race3D(view);
@@ -1834,13 +1949,18 @@ async function duel3d(r, i, sc) {
   let gate = null, nitroDone = false, oppN = false;
   if (pil) gate = startLights(d, pil, r).then(res => { applyB(r, times, 0, res.me, 'start'); applyB(r, times, 1, res.op, 'start'); R.retime(0, durOf(0)); R.retime(1, durOf(1)); });
   const photo = Math.abs(r.ta - r.tb) < 0.2;
+  const AB = abOn() ? { st: abSt(), plan: RACE.abPlan(r.a, r.b), started: 0 } : null;
+  const abFire = outs => { outs.forEach((o, j) => setTimeout(() => abShow(view, r, o), j * 260)); outs.forEach(o => { if (o.s > 0) R.boost(o.k); }); R.retime(0, durOf(0)); R.retime(1, durOf(1)); if (outs.some(o => o.s)) sfx('rev'); };
   await R.run(durOf(0), durOf(1), (t, ua, ub, P) => {
+    if (AB && t > 0) { if (!AB.started) { AB.started = 1; const m = RACE.meuteStart([r.a, r.b], times, AB.st); if (m.length) abFire(m); }
+      while (AB.plan.length && P[AB.plan[0].k] >= AB.plan[0].at) { const e = AB.plan.shift(); abFire(RACE.abResolve(e, [r.a, r.b], times, AB.st, r.ev.id)); } }
     for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k] * P[k]); miniPlace(d, [ua, ub]); engineTick(ua, ub, R.spd || 0);
     if (pil && !nitroDone && P[0] > 0.28) { nitroDone = true; nitroQTE(d, pil, r).then(b => { if (R.P[0] >= 0.97) b = 0; applyB(r, times, 0, b, 'nitro'); if (b > 0) { R.boost(0); sfx('rev'); } R.retime(0, durOf(0)); }); }
     if (pil && !oppN && P[1] > pil.opN) { oppN = true; const b = pil.op ? pil.op.n : aiNitro(); applyB(r, times, 1, b, 'nitro'); if (b > 0) R.boost(1); R.retime(1, durOf(1)); }
     if (R.slow && !d.querySelector('.photo')) { const p = document.createElement('div'); p.className = 'photo'; p.textContent = 'PHOTO FINISH'; view.appendChild(p); }
   }, { gate, photo });
   engineStop();
+  if (st && (st.gfx || 'auto') === 'auto' && !st.gfxAuto && R._fn > 60 && R._fs / R._fn > 0.045) { st.gfxAuto = 'eco'; save(); toast('Graphismes passés en mode Économie pour des courses plus fluides'); }
   r.ta = times[0]; r.tb = times[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb);
   for (let k = 0; k < 2; k++) tEls[k].textContent = fmtT(times[k]);
   await duelEnd(d, r, i, sc, () => R.destroy());
@@ -1853,6 +1973,8 @@ async function duel2d(r, i, sc) {
   if (pil) { const tt = [r.ta, r.tb]; const st0 = await startLights(d, pil, r); applyB(r, tt, 0, st0.me, 'start'); applyB(r, tt, 1, st0.op, 'start');
     const nb = await nitroQTE(d, pil, r); applyB(r, tt, 0, nb, 'nitro'); applyB(r, tt, 1, pil.op ? pil.op.n : aiNitro(), 'nitro');
     r.ta = tt[0]; r.tb = tt[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb); }
+  if (abOn()) { const tt = [r.ta, r.tb]; const lg = RACE.abAll([r.a, r.b], tt, abSt(), r.ev.id); r.ta = tt[0]; r.tb = tt[1]; r.w = r.ta <= r.tb ? 0 : 1; r.gap = Math.abs(r.ta - r.tb);
+    for (let j = 0; j < lg.length; j++) { abShow(d, r, lg[j]); await pause(420); } }
   const times = [r.ta, r.tb], fast = Math.min(r.ta, r.tb), base = 2300 / spd();
   const dur = times.map(t => base * Math.min(1.3, t / fast)); const tEls = d.querySelectorAll('.dt'); const start = performance.now();
   await new Promise(res => { const step = now => { let fin = 0; const f = [0, 0];
@@ -2497,7 +2619,7 @@ function coach(o) {
   return new Promise(res => d.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { coachOff(); res(b.dataset.k); }));
 }
 function offerTuto() {
-  coach({ title: 'Bienvenue au club !', text: 'Je te montre comment jouer avec un petit combat d\'entraînement. Ça prend 3 minutes, et tu gagnes un booster à la fin.', btn: 'C\'est parti', skip: 1, pos: 'bot' })
+  coach({ title: 'Bienvenue au club !', text: 'Je te montre comment jouer avec une petite course d\'entraînement. Ça prend 3 minutes, et tu gagnes un booster à la fin.', btn: 'C\'est parti', skip: 1, pos: 'bot' })
     .then(k => { if (k === 'ok') startTuto(); });
 }
 function startTuto() {
@@ -2711,6 +2833,8 @@ function dragRun(opt) {
     if (opt.mode === 'solo' && opt.ghost) tOp = opt.ghost;
     if (opt.mode === 'replay') { tMeFixed = opt.times[0]; tOp = opt.times[1]; }
     const traceOf = (car, T) => { const s = dragState(car), r2 = mulberry(4242), pts = []; s.go = true; const dt = 1 / 60; while (s.d < L && s.t < 90) { dragAuto(s, DAI.legende, r2); dragStep(s, dt); pts.push([s.t, s.d, s.v, s.g, s.rpm]); } const k = T / s.t; return pts.map(p => [p[0] * k, p[1], p[2] / k, p[3], p[4]]); };
+    let ABD = null;
+    if (opt.mode === 'live' && B && tOp && abOn()) { const tm = [tOp, tOp]; const lg = RACE.abAll([opt.me, opt.op], tm, RACE.abState(), ev.id || 'drag'); ABD = { dMe: tm[0] - tOp, log: lg.map(o => Object.assign({ shown: 0 }, o)) }; tOp = tm[1]; }
     const trB = tOp && (B || opt.mode === 'solo') ? traceOf(B || A, tOp) : null, trA = tMeFixed ? traceOf(A, tMeFixed) : null;
     const at = (tr, t) => { if (!tr || t <= 0) return [0, 0, 0, 0.12]; let lo = 0, hi = tr.length - 1; if (t >= tr[hi][0]) return [L, tr[hi][2], tr[hi][3], 0.3]; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] < t) lo = m; else hi = m; } return [tr[lo][1], tr[lo][2], tr[lo][3], tr[lo][4]]; };
     const ar = $('#arena') || document.body;
@@ -2816,10 +2940,11 @@ function dragRun(opt) {
       const ts = TS * (slow ? 0.3 : 1), dt = rdt * ts; if (phase === 'race') tSim += dt;
       // moi
       let meD, meV, meG, meR;
-      if (live) { if (phase === 'race' && sMe.go && !finMe) { for (let k = 0; k < 4; k++) dragStep(sMe, dt / 4); if (sMe.d >= L) { finMe = sMe.t + rt; sMe.fin = 1; } } else if (!sMe.go) dragStep(sMe, rdt);
+      if (live) { if (phase === 'race' && sMe.go && !finMe) { for (let k = 0; k < 4; k++) dragStep(sMe, dt / 4); if (sMe.d >= L) { finMe = Math.max(1, sMe.t + rt + (ABD ? ABD.dMe : 0)); sMe.fin = 1; } } else if (!sMe.go) dragStep(sMe, rdt);
         meD = Math.min(L, sMe.d); meV = sMe.v; meG = sMe.go ? sMe.g + 1 : 'N'; meR = Math.min(1.03, sMe.rpm + (sMe.go ? (Math.random() - 0.5) * 0.012 : 0));
         if (sMe.rpm >= 1 && sMe.lim > 0.6 && sMe.g < A.nG - 1) { dragShift(sMe); DST.sh.push('tard'); fx.bf = 1; pop(); msg('Rupteur !', '#ff8f8f', 'Passage automatique'); setBtn(); } }
       else { const p = at(trA, phase === 'race' ? tSim : 0); meD = p[0]; meV = p[1]; meG = phase === 'race' ? p[2] + 1 : 'N'; meR = p[3]; if (phase === 'race' && p[2] !== lastG) { if (lastG >= 0 && p[2] > lastG) { fx.bf = 1; fx.punch = 0.6; pop(); } lastG = p[2]; } if (tSim >= tMeFixed && !finMe) finMe = tMeFixed; }
+      if (ABD && phase === 'race') for (const o of ABD.log) if (!o.shown && meD / L >= Math.min(0.92, o.at || 0.02)) { o.shown = 1; abShow(d, { a: opt.me, b: opt.op }, o); if (o.s > 0 && o.k === 0) sMe.boost = Math.max(sMe.boost, 0.25); }
       // adversaire
       let opD = 0; if (trB) { const p = at(trB, phase === 'race' ? tSim : 0); opD = p[0]; opV = p[1]; if (tOp && tSim >= tOp && !finOp) { finOp = tOp; sfx('swish'); } }
       // ralenti photo-finish
@@ -3239,61 +3364,61 @@ async function shareRace(w, wins) {
    ========================================================= */
 const CH = ['Les origines', 'Le territoire', 'Les rivaux', 'L\'épreuve', 'Le bras droit', 'La légende'];
 const STORY = {
-  1: ['Les Bull Terriers sont nés dans les stations-service abandonnées de la vieille route. Une seule loi, celle de Phoenix, et au-dessus de lui la couronne du King. Le reste, ce sont des Indian qui démarrent au premier coup de kick.',
+  1: ['Les Bull Terriers sont nés dans les stations-service abandonnées de la vieille route. Une seule loi, celle de Phoenix, et au-dessus de lui la couronne du King. Le reste, ce sont des Julian qui démarrent au premier coup de kick.',
     'Leur territoire, ce sont les lignes droites brûlées par le soleil. Tequila, Rusty et Wild y font leurs premiers runs, phares éteints, pour apprendre à sentir la route.',
     'Outlaw et Bandit ont longtemps roulé seuls. C\'est Rocket qui les a convaincus qu\'une meute file plus vite qu\'un loup solitaire.',
     'Pour porter les couleurs du clan, il faut tenir tête à Thunder sur trois virages sans lâcher la poignée. Beaucoup ont essayé. Peu ont réussi.',
     'Indiana et Vixen veillent sur la meute. Lui connaît chaque piste du désert, elle repère un piège à des kilomètres.',
     'On raconte que Phoenix a fini sa première course en flammes, et qu\'il est reparti dans la nuit. Depuis, aucun Bull Terrier n\'abandonne, et Phoenix ne s\'incline que devant le King.'],
-  2: ['Les Cane Corso roulent comme ils ont toujours vécu : en légion. Leurs Harley-Davidson avancent en formation serrée, chrome contre chrome.',
+  2: ['Les Cane Corso roulent comme ils ont toujours vécu : en légion. Leurs Mercer & Kessler avancent en formation serrée, chrome contre chrome.',
     'Ils tiennent les grandes avenues et les ponts d\'acier. Brutus, Diesel et Goliath gardent l\'entrée de la ville comme des sentinelles.',
     'Valkyrie et Havoc ont fait du clan une machine de guerre sur bitume. Ici, chaque pilote connaît sa place dans la colonne.',
     'Le baptême se fait sur la grande ligne droite : tenir l\'aspiration de Kaiser jusqu\'au bout, sans jamais le doubler. Le respect avant la vitesse.',
     'Reine et Juggernaut sont les bras droits d\'Imperator : elle décide de la manœuvre, il l\'exécute. À eux deux, ils ont ramené le clan au sommet après des années dans l\'ombre.',
     'Imperator n\'élève jamais la voix. Quand son moteur gronde au bout du boulevard, toute la ville sait qui commande. Seul le King peut lui donner un ordre.'],
-  3: ['Les American Staff ont grandi dans les orages. Leurs Buell rugissent quand le tonnerre éclate, comme pour lui répondre.',
+  3: ['Les American Staff ont grandi dans les orages. Leurs Calder rugissent quand le tonnerre éclate, comme pour lui répondre.',
     'Leur terrain, ce sont les routes de crête balayées par le vent. Flint, Jett et Mako y apprennent à rouler quand le ciel se déchire.',
     'Juno et Raptor ont fondé la tradition : on ne fuit pas la tempête, on court devant elle.',
     'Pour être accepté, il faut finir la descente de Brimstone sous la pluie sans poser le pied. Banshee chronomètre, et il ne pardonne rien.',
     'Tempest et Stratos sont les deux faces de l\'orage : l\'un frappe comme la foudre, l\'autre plane au-dessus de la mêlée.',
     'Ares est le dieu de cette route. Quand il prend le départ, même la pluie semble attendre son signal. Lui-même n\'attend que celui du King.'],
-  4: ['Les Dobermann roulent en Ducati et en costume. Élégance, précision, discrétion : un clan né dans les ruelles de la vieille Italie.',
+  4: ['Les Dobermann roulent en Castellani et en costume. Élégance, précision, discrétion : un clan né dans les ruelles de la vieille Italie.',
     'Ils règnent sur les cols en lacets, là où chaque virage se négocie au millimètre. Vesper, Nero et Dante y ont gravé leurs premières traces.',
     'Tempra et Belladonna ont imposé leur règle : on ne gagne pas en criant, on gagne en sortant du virage avant les autres.',
     'L\'épreuve d\'entrée est un seul virage, la nuit, devant Isolde. Elle juge la trajectoire, pas le chrono.',
     'Seraph et Vortex sont les ombres du parrain. On ne les voit jamais arriver, on les voit seulement repartir.',
-    'Cesare ne court plus que pour les grandes occasions. Ce soir-là, toute la famille se tait pour écouter sa Ducati. Le parrain n\'a qu\'un seul maître : le King.'],
-  5: ['Les Bouledogues anglais roulent en Royal Enfield, thé dans la sacoche et moustache impeccable. Les gentlemen de la route.',
+    'Cesare ne court plus que pour les grandes occasions. Ce soir-là, toute la famille se tait pour écouter sa Castellani. Le parrain n\'a qu\'un seul maître : le King.'],
+  5: ['Les Bouledogues anglais roulent en Ashby & Crane, thé dans la sacoche et moustache impeccable. Les gentlemen de la route.',
     'Leur domaine, ce sont les routes de campagne humides et les pavés des vieux bourgs. Puck, Wilbur et Hamish y paradent le dimanche.',
     'Tilda et Rupert ont fondé le club dans l\'arrière-salle d\'un pub. Le règlement tient sur une seule ligne : on salue toujours son adversaire.',
     'Pour obtenir l\'écusson, il faut boucler le tour du comté sous la pluie, sans une tache sur la veste. Prudence vérifie.',
     'Wallace et Sterling sont les piliers du club : l\'un pour la stratégie, l\'autre pour le panache.',
     'Kingsley a fait la course du siècle sans jamais froisser sa tunique de garde royal. Depuis, c\'est lui qu\'on appelle le Roi de la lande, mais il répond toujours qu\'il n\'y a qu\'un seul roi : le King.'],
-  6: ['Les Chow-Chow viennent des montagnes de l\'Est, où l\'on apprend la patience avant la vitesse. Leurs Kawasaki filent comme des lames.',
+  6: ['Les Chow-Chow viennent des montagnes de l\'Est, où l\'on apprend la patience avant la vitesse. Leurs Tsurugi filent comme des lames.',
     'Ils gardent les routes de montagne entre les temples. Tankard, Bixby et Jagger y montent la garde au lever du soleil.',
     'Kaida et Ayame ont transmis le code du clan : rester calme quand tout va trop vite.',
     'L\'épreuve se court à l\'aube, entre les cerisiers. Dreadnought attend au dernier lacet : personne ne passe sans son accord.',
     'Sovereign et Caldera, le souverain et le volcan. L\'un réfléchit, l\'autre explose, et ensemble ils ne perdent presque jamais.',
     'Shogun a gagné sa dernière course sans regarder une seule fois derrière lui. Ses adversaires, eux, n\'ont vu que son feu arrière. Shogun ne s\'incline que devant la Queen.'],
-  7: ['Les Bergers allemands roulent en BMW avec la rigueur d\'une horloge. Chaque départ est préparé, chaque réglage noté.',
+  7: ['Les Bergers allemands roulent en Falkenrad avec la rigueur d\'une horloge. Chaque départ est préparé, chaque réglage noté.',
     'Leur territoire, ce sont les autoroutes sans limite et les forêts noires. Falk, Ansel et Rurik y patrouillent à vitesse constante.',
     'Greta et Volker ont écrit le premier carnet de route du clan. On y apprend tout, du pneu à la trajectoire.',
     'L\'examen d\'entrée se passe devant Sigrid, chronomètre en main : trois tours identiques au dixième près.',
     'Wotan et Reinhardt dirigent l\'escadron. Le premier trace la route, le second s\'assure que personne ne reste en arrière.',
     'Alaric a mené la meute sur toutes les routes d\'Europe. On dit qu\'il n\'a jamais raté un départ, et qu\'il ne prend ses ordres que de la Queen.'],
-  8: ['Les Huskys viennent du Grand Nord. Leurs Yamaha démarrent par moins trente degrés, et c\'est là qu\'ils sont les plus heureux.',
+  8: ['Les Huskys viennent du Grand Nord. Leurs Kaamos démarrent par moins trente degrés, et c\'est là qu\'ils sont les plus heureux.',
     'Ils tracent leurs pistes sur la glace et la neige. Kiska, Tundra et Aput y apprennent à glisser sans jamais tomber.',
     'Iska et Aurore ont uni les meutes dispersées. Depuis, le clan court ensemble, comme un traîneau.',
     'Pour rejoindre le clan, il faut traverser le lac gelé de nuit, guidé seulement par les étoiles. Boreal attend sur l\'autre rive.',
     'Sval et Yukon sont les éclaireurs. Ils sentent la tempête arriver bien avant qu\'elle ne frappe.',
     'Arcturus porte le nom de l\'étoile qui guide les voyageurs du Nord. Quand il est en tête, la meute ne se perd jamais. Au-dessus de lui, il n\'y a que la Queen.'],
-  9: ['Les Rottweilers roulent en Triumph au rythme des basses. Leur clan est né autour d\'un sound system, un soir d\'été.',
+  9: ['Les Rottweilers roulent en Dubplate au rythme des basses. Leur clan est né autour d\'un sound system, un soir d\'été.',
     'Ils tiennent les quais du port et les rues qui vibrent la nuit. Zion, Solaro et Pimento y lancent les premières courses.',
     'Selector et Amara ont fait du clan une famille. Ici, on court pour la musique autant que pour la victoire.',
     'L\'épreuve se fait au son : finir la course avant la fin du morceau de Bassline. Pas une seconde de plus.',
     'Majesty et Zuri, la force tranquille et l\'étincelle. Leur duo fait danser tout le port.',
     'Emperor n\'a jamais perdu une course sur son quai. Quand il démarre, les basses s\'arrêtent pour l\'écouter. Il ne baisse le volume que pour la Queen.'],
-  10: ['Les Shar-Peï roulent en CFMOTO, entre néons et vieilles ruelles. Un clan né dans le bruit des grandes villes de l\'Est.',
+  10: ['Les Shar-Peï roulent en JG Moto, entre néons et vieilles ruelles. Un clan né dans le bruit des grandes villes de l\'Est.',
     'Leur terrain, ce sont les toits, les marchés de nuit et les tunnels éclairés. Lian, Bao et Xun connaissent chaque raccourci.',
     'Nuo et Shen ont mis de l\'ordre dans les bandes rivales. Le clan a une seule règle : rester ensemble.',
     'Pour être accepté, il faut traverser le marché de nuit en pleine heure d\'affluence sans toucher un seul étal. Su observe depuis les toits.',
@@ -3410,7 +3535,7 @@ function tPlay() {
     return `<div class="tt ${x.ko ? 'ko' : ''}" data-k="${k}" data-i="${i}"><img src="${img(x.n)}" alt="" data-zoom="${x.n}"><div class="tti"><b>${esc(c.name)}</b><small>P${c.P} V${c.V} D${c.D} I${c.I} M${c.M}</small>
       <div class="pvb"><i style="width:${x.pv}%;background:${x.pv > 50 ? '#3fcf6a' : x.pv > 25 ? '#f2b632' : '#e34b4b'}"></i><span>${x.ko ? 'K.-O.' : x.pv + ' PV'}</span></div>
       ${x.ko ? (T[k].some(y => y.at === 'stand' && !y.ko) ? `<button class="chip sub" data-rep="${k}:${i}">Remplacer par un pilote du stand</button>` : '') : `<div class="pvbtn">${[-10, -5, -1, 1, 5, 10].map(v => `<button data-pv="${k}:${i}:${v}">${v > 0 ? '+' : ''}${v}</button>`).join('')}<button data-pvx="${k}:${i}">±…</button></div>${capState}`}
-      <details class="abd"><summary>${esc(c.ab || 'Capacité')}</summary><p>${esc(c.txt || '')}</p></details></div></div>`; };
+      <details class="abd"><summary>${esc(c.ab || 'Capacité')}</summary><p>${esc(c.txt || '')}</p><p class="abr">En course : ${esc(RACE.abText(c))}</p></details></div></div>`; };
   const stand = k => T[k].map((x, i) => ({ x, i })).filter(o => o.x.at === 'stand');
   $('#main').innerHTML = `<section class="view tbl play">
     <div class="thd"><button class="chip" id="tBack">‹ Garage</button><h1>Tour <b>${TB.turn}</b><small>/20</small></h1><button class="chip" id="tRules">📘 Règles</button></div>
@@ -3489,12 +3614,11 @@ P.garageHook = () => {
   const anchor = $('#gx') || $('#g3d') || $('#main .ggrid') || $('#main section'); if (!anchor) return;
   const row = document.createElement('div'); row.className = 'erow plusrow';
   const todo = clanTodo().length;
-  row.innerHTML = `<button class="eb" id="pTable"><span class="pic">🎲</span><b>Aide de jeu</b><span>Partie avec les vraies cartes</span></button>
-    <button class="eb" id="pDeco"><span class="pic">🎨</span><b>Décorer</b><span>Néon, ambiance, emblème, posters</span></button>
+  row.innerHTML = `<button class="eb" id="pDeco"><span class="pic">🎨</span><b>Décorer</b><span>Néon, ambiance, emblème, posters</span></button>
     <button class="eb" id="pPhys"><span class="pic">📦</span><b>Collection en vrai</b><span>${Object.keys(st.phys || {}).length} carte${Object.keys(st.phys || {}).length > 1 ? 's' : ''} cochée${Object.keys(st.phys || {}).length > 1 ? 's' : ''}</span></button>
     ${todo ? `<button class="eb hot" id="pClan"><span class="pic">🏆</span><b>Clan complet !</b><span>Récompense à réclamer</span><em class="badge">${todo}</em></button>` : ''}`;
   anchor.insertAdjacentElement('afterend', row);
-  $('#pTable').onclick = () => route('table'); $('#pDeco').onclick = decoModal; $('#pPhys').onclick = () => physModal();
+  $('#pDeco').onclick = decoModal; $('#pPhys').onclick = () => physModal();
   const pc = $('#pClan'); if (pc) pc.onclick = () => { route('collection'); };
 };
 P.collHook = () => {
@@ -3564,7 +3688,7 @@ function ficheModal(n) {
       <p>${esc(F.m)}</p>
       ${(() => { const r = (st.drec || {})[n]; return r ? `<div class="frec">🏁 Records Drag ${r.d400 ? `<span>400 m <b>${fmtT(r.d400 / 1000)}</b></span>` : ''}${r.d1000 ? `<span>1000 m <b>${fmtT(r.d1000 / 1000)}</b></span>` : ''}</div>` : ''; })()}
       <button class="fsnd" id="fsnd">🔊 <span>Écouter le moteur</span><i></i><em>▶</em></button></section>
-    <section class="fsec fab"><b>⚡ ${esc(c.ab)}</b> — ${esc(c.txt)}</section>
+    <section class="fsec fab"><b>⚡ ${esc(c.ab)}</b> — ${esc(c.txt)}<div class="abr">En course : ${esc(RACE.abText(c))}</div></section>
     <div class="ffoot">${isU ? '' : '<button class="btn ghost" id="fsto">📖 Histoire</button>'}<button class="btn ghost" id="fsha">📤 Partager</button></div></div>`;
   document.body.appendChild(m);
   let tm = 0, vi = 0, snd = null, sndT = 0;

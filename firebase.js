@@ -62,12 +62,20 @@ window.BDADM = {
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => 'BDZ-' + Array.from({ length: 4 }, () => ALPHA[Math.floor(Math.random() * ALPHA.length)]).join('');
 window.BDMP = {
-  async profile(u, niv) {
+  async profile(u, niv, pseudo) {
     const pr = doc(db, 'profils', u.uid); const s = await getDoc(pr); let code = s.exists() ? s.data().code : null;
     for (let i = 0; !code && i < 6; i++) { const c = newCode(); try { await setDoc(doc(db, 'codes', c), { uid: u.uid }); code = c; } catch (e) { if (i === 5) throw e; } }
-    const nom = (u.displayName || 'Pilote').split(' ')[0];
+    const nom = String(pseudo || (u.displayName || 'Pilote').split(' ')[0]).slice(0, 20);
     await setDoc(pr, { nom, code, niv: niv || 1, maj: serverTimestamp() });
     return { uid: u.uid, nom, code };
+  },
+  async claimPseudo(u, key, oldKey) {
+    const r = doc(db, 'pseudos', key);
+    try { const s = await getDoc(r); if (s.exists()) { if (s.data().uid !== u.uid) return 'taken'; }
+      else await setDoc(r, { uid: u.uid }); }
+    catch (e) { return e && e.code === 'permission-denied' ? 'norules' : 'net'; }
+    if (oldKey && oldKey !== key) { try { await deleteDoc(doc(db, 'pseudos', oldKey)); } catch (e) {} }
+    return 'ok';
   },
   async lookup(code) {
     code = String(code || '').toUpperCase().replace(/\s+/g, ''); if (!/^BDZ-[A-Z0-9]{4}$/.test(code)) code = 'BDZ-' + code.replace(/^BDZ-?/, '');
