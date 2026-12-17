@@ -1,8 +1,11 @@
 [{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "fr.bikerdogz.app",
-        "sha256_cert_fingerprints": ["36:74:7F:3C:07:5D:CF:13:E0:DA:48:C1:85:97:03:EB:D6:55:47:E9:00:BE:DA:2F:A6:23:F8:BD:D5:61:95:3E"]
-      }
-    }]
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "fr.bikerdogz.app",
+    "sha256_cert_fingerprints": [
+      "40:93:CD:44:40:A7:7F:F2:F5:F6:4F:C8:DB:8A:5F:17:32:5F:50:BC:D9:B2:87:83:58:32:69:EB:98:73:AD:16",
+      "36:74:7F:3C:07:5D:CF:13:E0:DA:48:C1:85:97:03:EB:D6:55:47:E9:00:BE:DA:2F:A6:23:F8:BD:D5:61:95:3E"
+    ]
+  }
+}]
